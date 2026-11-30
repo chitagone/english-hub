@@ -305,10 +305,8 @@
     }
     if (c.kind === 'plural') {
       const arrow = '<span class="arrow" aria-hidden="true">→</span>';
-      const line = c.answer === 'no-plural'
-        ? `<b>${esc(c.word)}</b>${arrow}the plural?`
-        : `one <b>${esc(c.word)}</b>${arrow}two ${BLANK}`;
-      return `<div class="noun"><span class="noun-emoji" aria-hidden="true">${c.emoji}</span><div class="plural-line">${line}</div></div>`;
+      // the same wording for every noun — it must not give away whether the noun is countable
+      return `<div class="noun"><span class="noun-emoji" aria-hidden="true">${c.emoji}</span><div class="plural-line"><b>${esc(c.word)}</b>${arrow}the plural?</div></div>`;
     }
     return `<div class="sentence">${c.text.split('___').map(esc).join(BLANK)}</div>`;
   }
@@ -351,13 +349,13 @@
     box.className = 'choices ' + cols;
     box.innerHTML = order.map((ch, i) =>
       `<button class="choice" data-c="${escAttr(ch)}" data-k="${isSpot ? 0 : i + 1}" type="button">` +
-        `<span class="ch-key" aria-hidden="true">${i + 1}</span>` +
+        `<span class="ch-key" aria-hidden="true">${isSpot ? 0 : i + 1}</span>` +      // "No mistake" is key 0; the words take 1–9
         `<span class="ch-name">${choiceHtml(c, ch)}</span>` +
         (c.game === 'sort' ? `<span class="ch-sub">${esc(labelSub(ch))}</span>` : '') +
       `</button>`).join('');
     $$('.choice').forEach((b) => b.addEventListener('click', () => answer(b.dataset.c)));
     if (isSpot) $('#q-prompt').querySelectorAll('.word').forEach((w) => w.addEventListener('click', () => answer(w.dataset.i)));
-    if (!session.speed) $('#kbd-hint').textContent = isSpot ? '1–9 = the word · 0 = no mistake · T = tricky' : '1–3 = answer · Enter = next · T = tricky';
+    if (!session.speed) $('#kbd-hint').textContent = isSpot ? '1–9 = the word · 0 = no mistake · T = tricky' : '1–' + c.choices.length + ' = answer · Enter = next · T = tricky';
 
     $('#reveal').hidden = true;
     $('#reveal').innerHTML = '';
@@ -486,7 +484,7 @@
     </div>`;
     html += proofHtml(c);
     html += `<div class="rv-why">${esc(c.why)}</div>`;
-    if (c.game !== 'sort') html += `<div class="rv-rule"><b>Rule:</b> ${esc(D.rules[c.game].text)}</div>`;
+    if (c.game !== 'sort') html += `<div class="rv-rule"><b>Rule:</b> ${esc(c.rule || D.rules[c.game].text)}</div>`;
     if (c.kind === 'noun' || c.kind === 'ctx') {
       html += `<div class="rv-say">${c.say.map((s) =>
         `<button class="say-chip" data-say="${escAttr(s)}" title="Listen" aria-label="Listen: ${escAttr(s)}" type="button">${esc(s)}<span class="sp" aria-hidden="true">🔊</span></button>`).join('')}</div>`;

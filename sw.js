@@ -1,6 +1,6 @@
 /* English Hub service worker — offline app shell.
    Bump CACHE_VERSION whenever app files change to force a refresh. */
-const CACHE_VERSION = "hub-v37";
+const CACHE_VERSION = "hub-v38";
 const APP_SHELL = [
   "./",
   "index.html",
@@ -19,8 +19,8 @@ const APP_SHELL = [
   "pattern-reflex/data.js?v=15",
   "count-measure/index.html",
   "count-measure/style.css?v=1",
-  "count-measure/app.js?v=1",
-  "count-measure/data.js?v=1",
+  "count-measure/app.js?v=2",
+  "count-measure/data.js?v=2",
 ];
 
 self.addEventListener("install", (e) => {

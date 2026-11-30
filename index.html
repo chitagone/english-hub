@@ -415,7 +415,8 @@ body {
   const total = (stats.total || 0) + (Number(qz.total) || 0) + (Number(cm.total) || 0);
   if (!total) return;                       // nothing practised yet — hide panel
 
-  const acc = stats.total ? Math.round(((stats.right || 0) / stats.total) * 100) + '%' : '—';
+  const right = (Number(stats.right) || 0) + (Number(qz.right) || 0) + (Number(cm.right) || 0);   // every game that counts right / total
+  const acc = total ? Math.round((right / total) * 100) + '%' : '—';
   const review = Object.keys(srs).length;
 
   const daySet = new Set([...(Array.isArray(wrDays) ? wrDays : []), ...qzDays, ...cmDays]);
@@ -454,7 +455,7 @@ body {
 </script>
 <script>
   if ("serviceWorker" in navigator) {
-    addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=hub-v37").catch(() => {}));
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=hub-v38").catch(() => {}));
   }
 </script>
 </body></html>

@@ -497,6 +497,15 @@ button:focus-visible, input:focus-visible, kbd:focus-visible {
   line-height: 1.25;
   word-break: break-word;
 }
+/* full meaning: 'AN OFFICIAL MALE SPEAKER — A man who speaks officially for…' */
+.meaning-txt .mg { text-transform: uppercase; letter-spacing: .2px; }
+.meaning-txt .md {
+  font-family: var(--body);
+  font-weight: 600;
+  font-size: clamp(14px, 2.6vw, 17px);
+  line-height: 1.35;
+  color: var(--ink);
+}
 .meaning-pos {
   display: inline-block;
   margin-top: 8px;

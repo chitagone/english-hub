@@ -1,19 +1,19 @@
 /* English Hub service worker — offline app shell.
    Bump CACHE_VERSION whenever app files change to force a refresh. */
-const CACHE_VERSION = "hub-v38";
+const CACHE_VERSION = "hub-v39";
 const APP_SHELL = [
   "./",
   "index.html",
   "manifest.webmanifest",
   "icon.svg",
   "dictation/index.html",
-  "dictation/style.css?v=10",
-  "dictation/app.js?v=16",
-  "dictation/data.js?v=4",
+  "dictation/style.css?v=11",
+  "dictation/app.js?v=17",
+  "dictation/data.js?v=5",
   "vocab-quiz/index.html",
-  "vocab-quiz/style.css?v=7",
-  "vocab-quiz/app.js?v=9",
-  "vocab-quiz/data.js?v=2",
+  "vocab-quiz/style.css?v=8",
+  "vocab-quiz/app.js?v=10",
+  "vocab-quiz/data.js?v=3",
   "pattern-reflex/index.html",
   "pattern-reflex/app.js?v=19",
   "pattern-reflex/data.js?v=15",

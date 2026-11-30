@@ -580,7 +580,7 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 function itemOf(mode, e) {
   return {
     m: mode, t: e.t, i: e.i || '', p: e.p || '', g: e.g || '', w: e.w || '',
-    gs: e.gs || [], ex: mode === 'sentence' ? [] : (e.ex || []),
+    fm: e.fm || [], ex: mode === 'sentence' ? [] : (e.ex || []),
     s: e.s || '', n: e.n || '',
     mi: 0, ci: -1,
     hint: false,
@@ -635,8 +635,49 @@ const setNext = (v) => {
 
 function cur() { return S.queue[S.i]; }
 
+/* every meaning of the word as [short gloss, full definition]:
+   fm = [["an official male speaker", "A man who speaks officially…"], …].
+   Items saved before the full meanings existed only carry the short glosses. */
+const meaningsOf = (it) =>
+  (it.fm && it.fm.length ? it.fm
+    : it.gs && it.gs.length ? it.gs.map((g) => [g, ''])
+    : [[it.g || '', '']]);
+
+/* does a text contain the answer word? ('to help someone' for HELP) */
+const leaksWord = (s, w) => {
+  const re = wordRe(w);
+  if (!re || !s) return false;
+  re.lastIndex = 0;
+  return re.test(s);
+};
+
+/* senses that would give the answer away are asked last, when there is a clean one */
+const promptMeanings = (it) => {
+  const ms = meaningsOf(it);
+  const bad = (m) => leaksWord(m.join(' '), it.t);
+  return ms.some(bad) ? [...ms.filter((m) => !bad(m)), ...ms.filter(bad)] : ms;
+};
+
+/* 'an official male speaker — A man who speaks officially for an organization or government.' */
+const fullTextOf = ([g, d]) => (d ? `${g} — ${d}` : g);
+
+/* what the speaker reads: a full stop is a cleaner pause than a dash. A part that
+   contains the answer word is left out — 'the activity of dancing' + 'The activity
+   or skill of moving to music.' is read as the definition alone. */
+const speakTextOf = ([g, d], w) => {
+  let gs = leaksWord(g, w) && d && !leaksWord(d, w) ? '' : g;   // gloss gives it away
+  let ds = leaksWord(d, w) && gs && !leaksWord(gs, w) ? '' : d; // definition gives it away
+  const txt = !gs ? (ds || g) : ds ? `${gs.replace(/[.!?]+$/, '')}. ${ds}` : gs;
+  // nothing clean at all ('the activity of reading') — leave a pause where the word was
+  return leaksWord(txt, w) ? txt.replace(wordRe(w), '…').replace(/\s+([.,;:!?])/g, '$1') : txt;
+};
+
 /* what the speaker says for a card: the word/sentence itself, or its meaning */
-const promptOf = (it) => (it.m === 'meaning' ? glossesOf(it)[it.mi ?? 0] : it.t);
+const promptOf = (it) => {
+  if (it.m !== 'meaning') return it.t;
+  const ms = promptMeanings(it);
+  return speakTextOf(ms[(it.mi ?? 0) % ms.length], it.t);
+};
 
 /* whole-word match for a word, safe for regex characters */
 function wordRe(w) {
@@ -651,9 +692,6 @@ function maskWordInText(s, w) {
   const re = wordRe(w);
   return re ? s.replace(re, '___') : s;
 }
-
-/* every gloss of the word — the data carries extras in gs, g is the first */
-const glossesOf = (it) => (it.gs && it.gs.length ? it.gs : [it.g || '']);
 
 /* examples that contain the word — the ones we can blank out */
 const clozeExamplesOf = (it) => (it.ex || []).filter((s) => {
@@ -697,7 +735,7 @@ function loadCard() {
     else pos.hidden = true;
     showMeaning();
     // hide the cycle button when the word really has just one meaning
-    $('#btn-other').hidden = glossesOf(it).length < 2;
+    $('#btn-other').hidden = promptMeanings(it).length < 2;
   }
 
   $('#type-label').textContent =
@@ -747,22 +785,26 @@ function play() { speak(promptOf(cur()), S.rate); }
 
 function showMeaning() {
   const it = cur();
-  const gs = glossesOf(it);
-  const idx = it.mi % gs.length;
-  $('#meaning-txt').textContent = maskWordInText(gs[idx], it.t);
+  const ms = promptMeanings(it);
+  const idx = it.mi % ms.length;
+  const [g, d] = ms[idx];
+  // 'AN OFFICIAL MALE SPEAKER — A man who speaks officially for an organization or government.'
+  $('#meaning-txt').innerHTML =
+    `<span class="mg">${esc(maskWordInText(g, it.t))}</span>` +
+    (d ? `<span class="md"> — ${esc(maskWordInText(d, it.t))}</span>` : '');
   $('#meaning-lab').textContent =
-    gs.length > 1 ? `✦ it means · ${idx + 1}/${gs.length}` : '✦ it means';
+    ms.length > 1 ? `✦ it means · ${idx + 1}/${ms.length}` : '✦ it means';
 }
 
 /* stuck? try the word's next meaning */
 function otherMeaning() {
   const it = cur();
-  const gs = glossesOf(it);
-  if (gs.length < 2) return;
-  it.mi = ((it.mi ?? 0) + 1) % gs.length;
+  const ms = promptMeanings(it);
+  if (ms.length < 2) return;
+  it.mi = ((it.mi ?? 0) + 1) % ms.length;
   it.hint = true;                       // used help — marks the card in results
   showMeaning();
-  speak(gs[it.mi], S.rate);             // say the new meaning too
+  speak(promptOf(it), S.rate);           // say the new meaning too
 }
 
 /* show an example with the word blanked: 'I was ___ to call you.' */
@@ -827,7 +869,19 @@ function reveal(diffData, selfAssess) {
   } else {
     prBox.hidden = true;
   }
-  const glossAll = it.m === 'meaning' ? glossesOf(it).join(' · ') : it.g;
+  // meaning: the sense that was on the card in full, then the other senses as short glosses;
+  // word mode: the first meaning in full; sentence mode: the short gloss of its word
+  let glossAll;
+  if (it.m === 'meaning') {
+    const ms = promptMeanings(it);
+    const shown = (it.mi ?? 0) % ms.length;
+    const rest = ms.filter((_, i) => i !== shown).map((m) => m[0]);
+    glossAll = fullTextOf(ms[shown]) + (rest.length ? ` · also: ${rest.join(' · ')}` : '');
+  } else if (it.m === 'word') {
+    glossAll = fullTextOf(meaningsOf(it)[0]);
+  } else {
+    glossAll = it.g;
+  }
   $('#reveal-gloss').innerHTML = (glossAll && it.m !== 'pron')   // pron = sound focus, no meaning
     ? `<b>${it.m === 'sentence' && it.w ? esc(it.w) + ' — ' : ''}${esc(glossAll)}</b>`
     : '';
@@ -882,7 +936,7 @@ function checkTyped() {
 function grade(ok) {
   const it = cur();
   const key = it.m + '|' + it.t;
-  const item = { m: it.m, t: it.t, i: it.i, p: it.p, g: it.g, gs: it.gs || [], w: it.w, ex: it.ex || [] };
+  const item = { m: it.m, t: it.t, i: it.i, p: it.p, g: it.g, fm: it.fm || [], w: it.w, ex: it.ex || [] };
   if (ok) {
     S.right++;
     delete tricky[key];
@@ -929,7 +983,11 @@ function results() {
     wrap.hidden = false;
     $('#missed-list').innerHTML = S.missed
       .map((it, idx) => {
-        const gloss = it.g ? `<small>${esc(it.g)}</small>` : '';
+        // full meaning: the sense that was on the card in meaning mode, else the first one
+        const sense = it.m === 'meaning'
+          ? promptMeanings(it)[(it.mi ?? 0) % promptMeanings(it).length]
+          : meaningsOf(it)[0];
+        const gloss = sense && sense[0] ? `<small>${esc(fullTextOf(sense))}</small>` : '';
         const hb = it.hint ? '<span class="mi-hint">hint</span>' : '';
         return `<div class="missed-item">
           <button class="mi-play" data-play="${idx}" title="Play" aria-label="Play">

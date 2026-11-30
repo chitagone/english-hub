@@ -220,9 +220,17 @@ function fullMeaningOf(w) {
   return m.d ? `${m.g} — ${m.d}` : (m.g || '');
 }
 
-/* full meaning as html: gloss big, definition muted after a dash */
-const fullMeaningHTML = (m) =>
-  esc(m.g || '') + (m.d ? `<span class="qm-def"> — ${esc(m.d)}</span>` : '');
+/* hide a word inside a text: 'the activity of dancing' -> 'the activity of ___' */
+const maskWord = (s, w) =>
+  (s && w ? s.replace(new RegExp(`\\b(${reEsc(w)})\\b`, 'gi'), '___') : s || '');
+
+/* full meaning as html: gloss big, definition muted after a dash.
+   `word` (optional) blanks the answer out of the text — for prompts where the
+   word itself is the thing to find (meaning → word, scramble hint, wm choices) */
+const fullMeaningHTML = (m, word) => {
+  const g = maskWord(m.g || '', word), d = maskWord(m.d || '', word);
+  return esc(g) + (d ? `<span class="qm-def"> — ${esc(d)}</span>` : '');
+};
 function pickDistractors(pool, correct, keyFn, n) {
   const out = [];
   const seen = new Set([String(keyFn(correct)).toLowerCase()]);
@@ -250,9 +258,10 @@ function buildQ(game, w, pool) {
   const q = { game, w, options: null, correctIdx: 0 };
   if (game === 'wm') {
     const ds = pickDistractors(pool, w, (x) => x.g, 3);
+    // the question word is blanked out of every meaning — it must not give itself away
     q.options = shuffleArr([w, ...ds]).map((x) => ({
       text: fullMeaningOf(x),
-      html: fullMeaningHTML(meaningsOf(x)[0]),
+      html: fullMeaningHTML(meaningsOf(x)[0], w.t),
       word: x,
     }));
     q.correctIdx = q.options.findIndex((o) => o.word === w);
@@ -273,17 +282,17 @@ function buildQ(game, w, pool) {
   }
   if (game === 'tf') {
     const isTrue = Math.random() < 0.5;
-    let claim = w.g;
+    let m;                                   // the meaning shown as the claim
     if (isTrue) {
       // a TRUE claim can be any of the word's meanings
       const ms = meaningsOf(w);
-      claim = ms[rnd(ms.length)].g || w.g;
+      m = ms[rnd(ms.length)];
     } else {
       const other = pickDistractors(pool, w, (x) => x.g, 1)[0];
       if (!other) return buildQ('wm', w, pool);   // fallback
-      claim = other.g;
+      m = meaningsOf(other)[0];
     }
-    q.claim = claim;
+    q.claim = fullMeaningHTML(m);            // full meaning: gloss — definition
     q.isTrue = isTrue;
     return q;
   }
@@ -539,7 +548,7 @@ function loadCard() {
     $('#q-meaning').hidden = false;
     const ms = meaningsOf(w);
     S.q.meanIdx = 0;
-    $('#qm-text').innerHTML = fullMeaningHTML(ms[0]);
+    $('#qm-text').innerHTML = fullMeaningHTML(ms[0], w.t);   // the word to pick stays blanked
     $('#qm-pos').textContent = w.p || '';
     $('#qm-pos').hidden = !w.p;
     $('#btn-other').hidden = ms.length < 2;
@@ -555,7 +564,7 @@ function loadCard() {
       .map((c, i) => `<span class="scr-tile" data-idx="${i}" role="button" aria-label="letter ${c}">${c}</span>`).join('');
     const ms = meaningsOf(w);
     S.q.meanIdx = 0;
-    $('#scr-hint').textContent = ms[0].g || '';
+    $('#scr-hint').innerHTML = fullMeaningHTML(ms[0], w.t);   // the word itself stays blanked
     $('#btn-scr-other').hidden = ms.length < 2;
     $('#btn-scr-other').textContent = '↻ other meaning';
     $('#btn-scr-other').disabled = false;
@@ -571,7 +580,7 @@ function loadCard() {
   } else if (game === 'tf') {
     $('#q-tf').hidden = false;
     $('#tf-word').textContent = w.t;
-    $('#tf-claim').textContent = S.q.claim;
+    $('#tf-claim').innerHTML = S.q.claim;
     $('#btn-true').disabled = false;          // re-enable after the previous card
     $('#btn-false').disabled = false;
     $('#btn-true').classList.remove('correct', 'wrong');
@@ -744,7 +753,7 @@ function endSession() {
     $('#missed-n').textContent = `(${m.length})`;
     $('#missed-list').innerHTML = m.slice(0, 40).map((w) =>
       `<div class="missed-item">
-        <div><div class="mi-word">${esc(w.t)}</div><div class="mi-gloss">${esc(w.g || '')}</div></div>
+        <div><div class="mi-word">${esc(w.t)}</div><div class="mi-gloss">${fullMeaningHTML(meaningsOf(w)[0])}</div></div>
         <button class="mi-speak" data-w="${esc(w.t)}" aria-label="Say ${esc(w.t)}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-2-3.2v6.4a3.5 3.5 0 0 0 2-3.2zm-2-7v2.1a5 5 0 0 1 0 9.8V19a7 7 0 0 0 0-14z"/></svg>
         </button>
@@ -785,7 +794,7 @@ function bindPractice() {
     const ms = meaningsOf(S.queue[S.i]);
     if (ms.length < 2) return;
     S.q.meanIdx = ((S.q.meanIdx ?? 0) + 1) % ms.length;
-    $('#qm-text').innerHTML = fullMeaningHTML(ms[S.q.meanIdx]);
+    $('#qm-text').innerHTML = fullMeaningHTML(ms[S.q.meanIdx], S.queue[S.i].t);
     $('#btn-other').textContent = `↻ other meaning  ·  ${S.q.meanIdx + 1}/${ms.length}`;
   });
   $('#btn-scr-other').addEventListener('click', () => {
@@ -793,7 +802,7 @@ function bindPractice() {
     const ms = meaningsOf(S.q.w);
     if (ms.length < 2) return;
     S.q.meanIdx = ((S.q.meanIdx ?? 0) + 1) % ms.length;
-    $('#scr-hint').textContent = ms[S.q.meanIdx].g;
+    $('#scr-hint').innerHTML = fullMeaningHTML(ms[S.q.meanIdx], S.q.w.t);
     $('#btn-scr-other').textContent = `↻ other meaning  ·  ${S.q.meanIdx + 1}/${ms.length}`;
   });
   $('#scr-tiles').addEventListener('click', (e) => {

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ContextBot 🎧 — hear your words in real English</title>
+<meta name="description" content="Listen to your Master Vocab words inside real YouTube clips (YouGlish). Pick a level, letters A–Z or exact words, set a time per word, and let the bot play them one after another.">
+<meta name="theme-color" content="#EEF3F9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%232B6CB0'/%3E%3Cpath d='M10 21v-4a6 6 0 0 1 12 0v4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3Crect x='8' y='18' width='4.6' height='7.5' rx='2.2' fill='%23fff'/%3E%3Crect x='19.4' y='18' width='4.6' height='7.5' rx='2.2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"></noscript>
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+
+<!-- ══════════════════ HOME ══════════════════ -->
+<section id="screen-home" class="screen">
+  <header class="top">
+    <div class="brand">ContextBot <span class="phones" aria-hidden="true">🎧</span></div>
+    <div class="top-right">
+      <a class="icon-btn" href="../index.html" title="English Hub" aria-label="Back to the English Hub" style="text-decoration:none">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>
+      </a>
+      <button id="btn-stats" class="chip" title="Your listening so far">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M10 21v-5a6 6 0 0 1 12 0v5h-3v-5a3 3 0 0 0-6 0v5zM2 21v-5a6 6 0 0 1 6-6h2v3H8a3 3 0 0 0-3 3v5z" transform="translate(1,-3)"/></svg>
+        <b id="stats-n">0</b><span class="chip-sub" id="stats-sub">words heard</span>
+      </button>
+      <button id="btn-theme" class="icon-btn" title="Light / dark theme" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="hero">
+    <p class="hero-kicker">🎧 listen in context</p>
+    <h1>Hear every word<br>in real English.</h1>
+    <p class="hero-sub">Type your own words and phrases, or take them from your <b>Master Vocab</b> — no level needed. The bot plays each one inside real YouTube clips on YouGlish, one after another, for as long as you choose.</p>
+  </div>
+
+  <div class="step-label"><span class="step-n">1</span> Pick your words</div>
+
+  <div class="own-card" id="own-box">
+    <div class="own-head">
+      <span class="mini-lab">Your own words and phrases</span>
+      <span class="pick-count" id="own-count"></span>
+      <button id="btn-own-clear" class="pill sm" hidden>Clear</button>
+    </div>
+    <form class="own-row" id="own-form">
+      <input id="own-in" class="pick-search" type="text" autocomplete="off" autocapitalize="none" autocorrect="off"
+        spellcheck="false" placeholder="Type a word or a phrase — adapt, take off — and press Enter" aria-label="Your own word or phrase">
+      <button type="submit" class="pill sm" id="btn-own-add">Add</button>
+      <button type="button" class="pill sm" id="btn-pick-paste">Paste a list…</button>
+    </form>
+    <div id="paste-box" hidden>
+      <textarea id="paste-in" class="paste-in" rows="3" aria-label="Paste a list of words and phrases"
+        placeholder="adapt, improve, take off — one word or phrase per line, or separated by commas"></textarea>
+      <div class="paste-foot">
+        <small>Words and phrases that are not in the book are played too — with the “Not in the book” time.</small>
+        <button id="btn-paste-add" class="pill sm">Add words</button>
+      </div>
+    </div>
+    <div class="picked-chips" id="own-chips"></div>
+    <p class="ctx-note">Type a word or a phrase and press Enter. They are played first, in every session — and they are all that plays when no level is chosen below.</p>
+  </div>
+
+  <div class="sub-label">
+    <span class="mini-lab">From the book — Master Vocab</span>
+    <span class="sub-note">Optional: switch every level off to play only your own words.</span>
+  </div>
+  <div class="shelf" id="decks"></div>
+
+  <div class="letters-wrap" id="letters-wrap">
+    <p class="letters-note" id="letters-note" hidden>No level chosen — only the words you type above are played.</p>
+    <div class="letters-head" id="letters-head">
+      <span class="mini-lab">Starts with</span>
+      <span class="letters-count" id="letters-count"></span>
+    </div>
+    <div class="letters" id="letters"></div>
+    <div class="cats" id="cats"></div>
+  </div>
+
+  <div class="picker" id="picker">
+    <div class="chips" id="src-chips">
+      <button class="chip-ch" data-src="all" aria-pressed="true">All matching words</button>
+      <button class="chip-ch" data-src="pick" aria-pressed="false">Pick words</button>
+    </div>
+    <p class="picker-note" id="picker-all"></p>
+
+    <div id="picker-pick" hidden>
+      <div class="pick-tools">
+        <input id="pick-search" class="pick-search" type="search" autocomplete="off" autocapitalize="none"
+          autocorrect="off" spellcheck="false" placeholder="Search a word or a meaning…" aria-label="Search words">
+        <label class="pick-toggle"><input type="checkbox" id="pick-unheard"> Only words I haven't heard</label>
+      </div>
+      <div class="pick-list" id="pick-list"></div>
+      <div class="pick-foot">
+        <span class="pick-count" id="pick-count">0 picked</span>
+        <span class="pick-shown" id="pick-shown"></span>
+        <button id="btn-pick-all" class="pill sm">Select shown</button>
+        <button id="btn-pick-none" class="pill sm">Clear</button>
+      </div>
+      <div class="picked-chips" id="picked-chips"></div>
+    </div>
+  </div>
+
+  <div class="step-label"><span class="step-n">2</span> Set the time for each word</div>
+  <div class="time-set">
+    <div class="chips" id="time-chips">
+      <button class="chip-ch" data-mode="cat" aria-pressed="true">By category (from the book)</button>
+      <button class="chip-ch" data-mode="same" aria-pressed="false">Same for every word</button>
+    </div>
+
+    <div id="time-cat" class="time-rows">
+      <label class="time-row"><span class="dot a"></span><span class="tr-name">Active <small>use it — learn it fully and use it this week</small></span>
+        <input type="number" class="min-in" data-min="A" min="1" max="120" step="1" value="10" aria-label="Minutes for Active words"><span class="unit">min</span></label>
+      <label class="time-row"><span class="dot p"></span><span class="tr-name">Passive <small>skim it — read the meaning and move on</small></span>
+        <input type="number" class="min-in" data-min="P" min="1" max="120" step="1" value="5" aria-label="Minutes for Passive words"><span class="unit">min</span></label>
+      <label class="time-row"><span class="dot r"></span><span class="tr-name">Recognition <small>know it — understand it quickly when you read or hear it</small></span>
+        <input type="number" class="min-in" data-min="R" min="1" max="120" step="1" value="3" aria-label="Minutes for Recognition words"><span class="unit">min</span></label>
+      <label class="time-row"><span class="dot u"></span><span class="tr-name">Not in the book <small>your own words</small></span>
+        <input type="number" class="min-in" data-min="U" min="1" max="120" step="1" value="5" aria-label="Minutes for words not in the book"><span class="unit">min</span></label>
+    </div>
+
+    <div id="time-same" class="time-rows" hidden>
+      <label class="time-row"><span class="dot all"></span><span class="tr-name">Every word</span>
+        <input type="number" class="min-in" data-min="same" min="1" max="120" step="1" value="5" aria-label="Minutes for every word"><span class="unit">min</span></label>
+    </div>
+  </div>
+
+  <div class="row-opts">
+    <div class="mini-opts" id="len-opts"><span class="mini-lab">How many</span>
+      <div class="chips" id="len-chips">
+        <button class="chip-ch" data-len="10" aria-pressed="true">10</button>
+        <button class="chip-ch" data-len="20" aria-pressed="false">20</button>
+        <button class="chip-ch" data-len="50" aria-pressed="false">50</button>
+        <button class="chip-ch" data-len="0" aria-pressed="false">All</button>
+      </div>
+    </div>
+    <div class="mini-opts"><span class="mini-lab">Order</span>
+      <div class="chips" id="ord-chips">
+        <button class="chip-ch" data-shuf="1" aria-pressed="true">Shuffle</button>
+        <button class="chip-ch" data-shuf="0" aria-pressed="false">A → Z</button>
+      </div>
+    </div>
+    <div class="mini-opts"><span class="mini-lab">Accent</span>
+      <div class="chips" id="acc-chips">
+        <button class="chip-ch" data-acc="all" aria-pressed="true">All</button>
+        <button class="chip-ch" data-acc="us" aria-pressed="false">US</button>
+        <button class="chip-ch" data-acc="uk" aria-pressed="false">UK</button>
+        <button class="chip-ch" data-acc="aus" aria-pressed="false">AUS</button>
+      </div>
+    </div>
+    <div class="mini-opts"><span class="mini-lab">Repeat clip</span>
+      <div class="chips" id="rep-chips">
+        <button class="chip-ch" data-rep="1" aria-pressed="true">1×</button>
+        <button class="chip-ch" data-rep="2" aria-pressed="false">2×</button>
+        <button class="chip-ch" data-rep="3" aria-pressed="false">3×</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ctx-set" id="ctx-set">
+    <div class="ctx-row">
+      <span class="mini-lab">Context around the word</span>
+      <div class="chips" id="ctx-chips">
+        <button class="chip-ch" data-ctx="smart" aria-pressed="true">Smart</button>
+        <button class="chip-ch" data-ctx="fixed" aria-pressed="false">Fixed</button>
+        <button class="chip-ch" data-ctx="off" aria-pressed="false">Off</button>
+      </div>
+      <label class="sec-lab">before
+        <input type="number" class="sec-in" data-sec="pre" min="0" max="15" step="1" value="4" aria-label="Seconds of context before the word"> s</label>
+      <label class="sec-lab">after, at most
+        <input type="number" class="sec-in" data-sec="post" min="0" max="15" step="1" value="4" aria-label="Seconds of context after the word, at most"> s</label>
+    </div>
+    <p class="ctx-note" id="ctx-note"></p>
+  </div>
+
+  <div class="player-set" id="player-set">
+    <div class="ps-head">
+      <span class="mini-lab">Player</span>
+      <span class="ps-sub">YouGlish's settings page cannot reach a player embedded in another site, so they are set here.</span>
+    </div>
+
+    <div class="tg-list">
+      <div class="tg-row">
+        <div class="tg-text"><b>Auto play</b><small>The player starts each clip by itself. OFF: press Play for every clip.</small></div>
+        <div class="chips switch" id="autoplay-chips" role="group" aria-label="Auto play">
+          <button class="chip-ch" data-on="1" aria-pressed="true">ON</button><button class="chip-ch" data-on="0" aria-pressed="false">OFF</button>
+        </div>
+      </div>
+      <div class="tg-row">
+        <div class="tg-text"><b>Auto. move to the next result</b><small>When the word's line is over, the player moves to the next result. OFF: the video plays on.</small></div>
+        <div class="chips switch" id="autonext-chips" role="group" aria-label="Auto move to the next result">
+          <button class="chip-ch" data-on="1" aria-pressed="true">ON</button><button class="chip-ch" data-on="0" aria-pressed="false">OFF</button>
+        </div>
+      </div>
+      <div class="tg-row">
+        <div class="tg-text"><b>Show video information</b><small>The title and the uploader of each clip, with a link to it on YouTube.</small></div>
+        <div class="chips switch" id="videoinfo-chips" role="group" aria-label="Show video information">
+          <button class="chip-ch" data-on="1" aria-pressed="false">ON</button><button class="chip-ch" data-on="0" aria-pressed="true">OFF</button>
+        </div>
+      </div>
+      <div class="tg-row">
+        <div class="tg-text"><b>Restricted Mode</b><small>Hides videos YouTube has flagged as inappropriate (Kid Mode).</small></div>
+        <div class="chips switch" id="restricted-chips" role="group" aria-label="Restricted Mode">
+          <button class="chip-ch" data-on="1" aria-pressed="true">ON</button><button class="chip-ch" data-on="0" aria-pressed="false">OFF</button>
+        </div>
+      </div>
+      <div class="tg-row">
+        <div class="tg-text"><b>Random Result</b><small>Each word starts at a random clip among its first ten, instead of always the first.</small></div>
+        <div class="chips switch" id="random-chips" role="group" aria-label="Random Result">
+          <button class="chip-ch" data-on="1" aria-pressed="false">ON</button><button class="chip-ch" data-on="0" aria-pressed="true">OFF</button>
+        </div>
+      </div>
+    </div>
+    <p class="ctx-note">“Romanization Mode” is for Chinese only — there is nothing to romanize in English. “Delay start by” lives in <b>Context around the word</b>.</p>
+
+    <div class="ps-grid">
+      <label class="ps-item">Caption text
+        <input type="color" class="col-in" id="cap-color" value="#2b3a4a" aria-label="Colour of the caption text"></label>
+      <label class="ps-item">Word highlight
+        <input type="color" class="col-in" id="marker-color" value="#ffff00" aria-label="Colour that highlights the word"></label>
+      <label class="ps-item">Caption size
+        <input type="number" class="sec-in" id="cap-size" min="10" max="60" step="1" value="24" aria-label="Caption size in pixels"> px</label>
+      <label class="ps-item">Video quality
+        <select class="sel-in" id="quality" aria-label="Video quality">
+          <option value="default">Default</option>
+          <option value="small">Low</option>
+          <option value="medium">Medium</option>
+          <option value="highres">High</option>
+        </select></label>
+      <label class="ps-item">Back / forward
+        <select class="sel-in" id="back-sec" aria-label="Seconds the back and forward buttons move">
+          <option value="1">1 s</option>
+          <option value="2">2 s</option>
+          <option value="3">3 s</option>
+          <option value="4">4 s</option>
+          <option value="5" selected>5 s</option>
+          <option value="10">10 s</option>
+          <option value="15">15 s</option>
+          <option value="30">30 s</option>
+          <option value="40">40 s</option>
+          <option value="60">60 s</option>
+        </select></label>
+    </div>
+    <p class="ctx-note">A lower video quality loads faster on a slow connection.</p>
+
+    <label class="ps-slow">Skip a video that takes more than
+      <input type="number" class="sec-in" id="load-max" min="0" max="60" step="1" value="3" aria-label="Seconds a video may take to load before it is skipped"> s to load
+      <small>0 = never skip. On a slow connection the bot waits a little longer each time. Only while Auto play is ON.</small></label>
+  </div>
+
+  <p class="estimate" id="estimate"></p>
+  <p class="estimate-note" id="estimate-note" hidden></p>
+  <button id="btn-start" class="cta">
+    <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    Start listening
+  </button>
+
+  <div class="how" aria-label="How it works">
+    <div class="how-step">
+      <span class="how-n">1</span>
+      <b>Pick</b>
+      <small>A level, letters A–Z, the book's words — or type your own words and phrases.</small>
+    </div>
+    <div class="how-step">
+      <span class="how-n">2</span>
+      <b>Set the time</b>
+      <small>From the book's category, or one time for every word.</small>
+    </div>
+    <div class="how-step">
+      <span class="how-n">3</span>
+      <b>Listen</b>
+      <small>Clips play one after another. The bot moves on when time is up.</small>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════ SESSION ══════════════════ -->
+<section id="screen-session" class="screen session" hidden>
+  <header class="top">
+    <button id="btn-end" class="icon-btn" title="End session" aria-label="End the session and go home">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M15 5l-7 7 7 7z"/></svg>
+    </button>
+    <div class="sess-mid">
+      <div class="sess-count">Word <b id="sess-i">1</b> of <span id="sess-n">10</span></div>
+      <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+    </div>
+    <div class="top-right">
+      <button id="btn-pause" class="chip" title="Pause or continue (Ctrl+Space)">
+        <svg viewBox="0 0 24 24" class="ic ic-pause" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+        <svg viewBox="0 0 24 24" class="ic ic-play" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+        <b id="pause-lab">Pause</b>
+      </button>
+      <button id="btn-theme-s" class="icon-btn" title="Light / dark theme" aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="video-col">
+      <div class="yg-card">
+        <div id="yg-host" class="yg-host">
+          <div class="yg-wait" id="yg-wait">Connecting to YouGlish…</div>
+        </div>
+        <div class="video-info" id="video-info" hidden>
+          <a class="vi-title" id="vi-title" target="_blank" rel="noopener noreferrer" title="Watch this video on YouTube">…</a>
+          <span class="vi-by" id="vi-by"></span>
+        </div>
+        <div class="yg-status">
+          <span id="track-info"></span>
+          <span class="status" id="status" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="word-card">
+        <div class="wc-chips" id="wc-chips"></div>
+        <div class="wc-word" id="wc-word">word</div>
+        <div class="wc-ipa" id="wc-ipa"></div>
+        <div class="wc-gloss" id="wc-gloss"></div>
+        <div class="wc-timer">
+          <div class="wc-clock"><b id="clock">0:00</b><span>left on this word</span></div>
+          <div class="wc-bar"><i id="word-bar"></i></div>
+        </div>
+      </div>
+
+      <div class="transport">
+        <button class="tr play" id="tr-play" title="Play or pause (Ctrl+Space)">
+          <svg viewBox="0 0 24 24" class="ic ic-play" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg viewBox="0 0 24 24" class="ic ic-pause" aria-hidden="true"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+          <span id="tr-play-lab">Pause</span><kbd>Ctrl+Space</kbd>
+        </button>
+        <button class="tr" id="tr-back" title="Back 5 seconds for more context (Ctrl+Shift+Left)">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+          <span id="tr-back-lab">Back 5s</span><kbd>Ctrl+Shift+←</kbd>
+        </button>
+        <button class="tr" id="tr-prev" title="Previous video (Ctrl+Left)">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M6 5h3v14H6zm13 0v14L9 12z"/></svg>
+          <span>Prev video</span><kbd>Ctrl+←</kbd>
+        </button>
+        <button class="tr" id="tr-next" title="Next video (Ctrl+Right)">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M15 5h3v14h-3zM6 5l10 7L6 19z"/></svg>
+          <span>Next video</span><kbd>Ctrl+→</kbd>
+        </button>
+        <button class="tr" id="tr-replay" title="Replay this clip (Ctrl+Enter)">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+          <span>Replay</span><kbd>Ctrl+⏎</kbd>
+        </button>
+      </div>
+
+      <div class="word-acts">
+        <button class="pill" id="btn-plus" title="Listen to this word one more minute">+1 min</button>
+        <button class="pill" id="btn-restart" title="Start this word's time again (Ctrl+Up)">Restart word</button>
+        <button class="pill" id="btn-skip" title="Go to the next word now (Ctrl+Down)">Next word →</button>
+      </div>
+
+      <div class="queue">
+        <div class="queue-head">Up next<span class="q-of" id="queue-of" hidden></span></div>
+        <div class="queue-list" id="queue-list"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ══════════════════ DONE ══════════════════ -->
+<section id="screen-done" class="screen" hidden>
+  <header class="top">
+    <div class="brand">ContextBot <span class="phones" aria-hidden="true">🎧</span></div>
+  </header>
+
+  <div class="done-hero">
+    <div class="done-ring" id="done-ring"><b id="done-pct">0%</b></div>
+    <div class="done-title">Session complete</div>
+    <div class="done-sub" id="done-sub"></div>
+  </div>
+
+  <div class="done-tiles">
+    <div class="done-tile"><b id="dt-words">0</b><span>words heard in full</span></div>
+    <div class="done-tile"><b id="dt-mins">0</b><span>minutes listened</span></div>
+    <div class="done-tile"><b id="dt-clips">0</b><span>clips played</span></div>
+  </div>
+
+  <div class="done-left" id="done-left" hidden>
+    <div class="done-left-head" id="done-left-head"></div>
+    <div class="done-left-list" id="done-left-list"></div>
+  </div>
+
+  <div class="res-actions">
+    <button id="btn-again" class="cta">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg>
+      Listen again
+    </button>
+    <button id="btn-home" class="ghost-cta small-ghost">
+      <svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg>
+      Home
+    </button>
+  </div>
+</section>
+
+<script src="data.js?v=1"></script>
+<script src="app.js?v=5"></script>
+</body>
+</html>

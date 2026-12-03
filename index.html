@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>English Hub ✎ — dictation, vocabulary &amp; grammar games</title>
-<meta name="description" content="One home for your English practice games: WriteRight dictation, QuizWiz vocabulary quizzes, Pattern Reflex tense drills and Count &amp; Measure noun games, built from your own books.">
+<title>English Hub ✎ — dictation, vocabulary, grammar &amp; listening</title>
+<meta name="description" content="One home for your English practice: WriteRight dictation, QuizWiz vocabulary quizzes, Pattern Reflex tense drills, Count &amp; Measure noun games and ContextBot listen-in-context, built from your own books.">
 <meta name="theme-color" content="#F0EEE8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%236E50C9'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E2%9C%8E%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -137,6 +137,19 @@ body {
 .dark .app-card.pr { --ac: #E77FB1; --acs: #3A1F2E; }
 .app-card.cm { --ac: #1E7D3F; --acs: #E3F3E4; }
 .dark .app-card.cm { --ac: #6FCF7F; --acs: #17301D; }
+/* ContextBot: the fifth app spans the full width — name and stats left, what it does right */
+.app-card.cb { --ac: var(--sky); --acs: var(--sky-soft); grid-column: 1 / -1; }
+@media (min-width: 700px) {
+  .app-card.cb {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 30px;
+    align-items: start;
+  }
+  .app-card.cb .app-feats { grid-column: 2; grid-row: 1 / 6; margin: 4px 0 0; align-self: center; }
+  .app-card.cb .app-go { grid-column: 1; }
+}
 
 .app-ico {
   width: 52px; height: 52px;
@@ -237,9 +250,9 @@ body {
   </header>
 
   <div class="hero">
-    <p class="kicker">one home · four apps</p>
+    <p class="kicker">one home · five apps</p>
     <h1><span class="write">Write</span> it.<br><span class="speak">Play</span> it. Own it.</h1>
-    <p>Four practice games — three built from <b>your own books</b> (Master Vocab and the 12-Tenses Guide), plus a countable &amp; uncountable nouns game. Pick how you want to train today.</p>
+    <p>Five practice apps — four built from <b>your own books</b> (Master Vocab and the 12-Tenses Guide), a countable &amp; uncountable nouns game, and a listening bot that plays your words inside real YouTube clips. Pick how you want to train today.</p>
   </div>
 
   <div class="apps">
@@ -312,6 +325,25 @@ body {
       </ul>
       <span class="app-go">Start playing →</span>
     </a>
+
+    <a class="app-card cb" href="context-bot/index.html">
+      <div class="app-ico">🎧</div>
+      <div class="app-name">ContextBot</div>
+      <div class="app-tag">Hear your words in real videos — a listening bot that runs itself</div>
+      <div class="app-stats">
+        <span class="st">🎧 <b id="cb-words">0</b><small>words heard</small></span>
+        <span class="st">⏱ <b id="cb-mins">0</b><small>minutes</small></span>
+      </div>
+      <ul class="app-feats">
+        <li>Every Master Vocab word inside real YouTube clips (YouGlish)</li>
+        <li>Your own words and phrases too — played first, and no level is needed</li>
+        <li>Time per word from the book: Active 10 · Passive 5 · Recognition 3 min — or your own</li>
+        <li>Context around the word: clips open a few seconds early and play on until the sentence ends</li>
+        <li>YouGlish's switches (auto play · next result · video info · restricted · random) · skips slow videos</li>
+        <li>Ctrl+Space play · Ctrl+→ next video · Ctrl+Shift+← back 5 s for more context</li>
+      </ul>
+      <span class="app-go">Start listening →</span>
+    </a>
   </div>
 
   <div class="progress-panel" id="progress-panel" hidden>
@@ -376,6 +408,12 @@ body {
   } catch { /* storage unavailable */ }
 
   try {
+    const cb = jparse(localStorage.getItem('contextBot-v1'), {});
+    $('#cb-words').textContent = Number(cb.words || 0).toLocaleString();
+    $('#cb-mins').textContent = Math.round((Number(cb.secs) || 0) / 60).toLocaleString();
+  } catch { /* storage unavailable */ }
+
+  try {
     const qz = jparse(localStorage.getItem('quizwiz-v1'), {});
     const tot = Number(qz.total || 0);
     $('#qw-acc').textContent = tot ? Math.round((qz.right / tot) * 100) + '%' : '—';
@@ -411,15 +449,19 @@ body {
   const qzDays = Array.isArray(qz.days) ? qz.days : [];
   const cm = jparse(localStorage.getItem('countMeasure-v1'), {});
   const cmDays = Array.isArray(cm.days) ? cm.days : [];
+  const cb = jparse(localStorage.getItem('contextBot-v1'), {});            // ContextBot: words heard, seconds, days
+  const cbWords = Number(cb.words) || 0;
+  const cbDays = Array.isArray(cb.days) ? cb.days : [];
 
-  const total = (stats.total || 0) + (Number(qz.total) || 0) + (Number(cm.total) || 0);
+  const graded = (Number(stats.total) || 0) + (Number(qz.total) || 0) + (Number(cm.total) || 0);   // dictation + quizzes: right / wrong
+  const total = graded + cbWords;                                                               // + the words listened to in ContextBot
   if (!total) return;                       // nothing practised yet — hide panel
 
   const right = (Number(stats.right) || 0) + (Number(qz.right) || 0) + (Number(cm.right) || 0);   // every game that counts right / total
-  const acc = total ? Math.round((right / total) * 100) + '%' : '—';
+  const acc = graded ? Math.round((right / graded) * 100) + '%' : '—';                           // listening has no right or wrong
   const review = Object.keys(srs).length;
 
-  const daySet = new Set([...(Array.isArray(wrDays) ? wrDays : []), ...qzDays, ...cmDays]);
+  const daySet = new Set([...(Array.isArray(wrDays) ? wrDays : []), ...qzDays, ...cmDays, ...cbDays]);
   const iso = (d) => d.toISOString().slice(0, 10);
   let streak = 0;
   const cur = new Date();
@@ -455,7 +497,7 @@ body {
 </script>
 <script>
   if ("serviceWorker" in navigator) {
-    addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=hub-v39").catch(() => {}));
+    addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=hub-v44").catch(() => {}));
   }
 </script>
 </body></html>

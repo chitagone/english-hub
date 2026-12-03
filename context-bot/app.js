@@ -668,8 +668,8 @@ const B = {
   postRolling: false, sentenceDone: false, postOver: false, postTimer: null,   // playing on after the word … until the sentence-ending caption is over · the time is up: the next line is the last · the timer that says so
   fresh: false, pendingOrder: false,   // the player was just built · it still has to be told "start earlier" once it reports in
   seekGuardUntil: 0, deferredFinish: false,   // just seeked backwards by hand: the word's caption went away on purpose
-  state: -1, everPlayed: false, lastProgressAt: 0, stuckTries: 0, failedClips: 0, botPauseAt: 0, videoChangedAt: 0,
-  nextTimer: null, pauseTimer: null, timers: new Set(),
+  state: -1, everPlayed: false, clipPlayed: false, playKicked: false, lastProgressAt: 0, stuckTries: 0, failedClips: 0, botPauseAt: 0, videoChangedAt: 0,
+  nextTimer: null, pauseTimer: null, kickTimer: null, timers: new Set(),
   sid: 0,                         // the number of the current session: an answer that comes late belongs to an older one
   pausedAt: 0, pauseSeenAt: 0, held: false,   // you paused with the app (ms) · the player has reported a pause since then · a clip slipped past that pause and is waiting for your Play
   // a video that takes too long to start is skipped
@@ -698,6 +698,19 @@ function soon(fn, ms = 500) {
 function clearSoon() { for (const id of B.timers) clearTimeout(id); B.timers.clear(); }
 function cancelNext() { if (B.nextTimer) { clearTimeout(B.nextTimer); B.nextTimer = null; } }
 function cancelPauseCheck() { if (B.pauseTimer) { clearTimeout(B.pauseTimer); B.pauseTimer = null; } }
+function clearKickTimer() { if (B.kickTimer) { clearTimeout(B.kickTimer); B.kickTimer = null; } }
+function scheduleAutoKick(delayMs = 450) {
+  clearKickTimer();
+  if (!B.active || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicked || B.randomLeft > 0) return;
+  if (B.state === 1 || B.state === 3) return;
+  B.kickTimer = setTimeout(() => {
+    B.kickTimer = null;
+    if (!B.active || !YGW || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicked || B.randomLeft > 0) return;
+    if (B.state === 1 || B.state === 3) return;
+    B.playKicked = true;
+    YGW.play();
+  }, delayMs);
+}
 function touch() { B.lastProgressAt = Date.now(); }
 
 /* ── YouGlish widget ────────────────────────────────────────── */
@@ -781,8 +794,12 @@ function createWidget() {
    ignores "next clip" — so a jump that was asked for earlier is made now. */
 function onPlayerReady() {
   if (!B.active) return;
+  touch();
   B.playerReady = true;
-  randomJump();
+  if (!randomJump()) {
+    armLoadTimer();
+    scheduleAutoKick(450);
+  }
 }
 
 /* The moment a freshly built player reports in (its "widget ready", right after its page is up and
@@ -868,6 +885,7 @@ function needsPost(text) {
 
 function onFetchDone(ev) {
   if (!B.active) return;
+  touch();
   hideWait();
   B.total = Number(ev.totalResult != null ? ev.totalResult : ev.total_results) || 0;
   B.track = B.total ? 1 : 0;
@@ -985,7 +1003,10 @@ function onVideoChange(ev) {
   B.lastConsumed = 0;                 // a new clip can be over right away: the "same moment" window starts again
   B.videoChangedAt = Date.now();
   B.state = -1;                       // a new video: nothing is playing until YouGlish says so (the caption it previews now is not "live")
+  B.clipPlayed = false;
+  B.playKicked = false;
   cancelPauseCheck();
+  clearKickTimer();
   B.leftDuringLead = false;
   B.stuckTries = 0;
   cancelNext();
@@ -1002,6 +1023,7 @@ function onVideoChange(ev) {
     return;
   }
   armLoadTimer();                       // this video has S.loadMax seconds to start playing
+  if (B.playerReady) scheduleAutoKick(700);
 }
 
 /* ── slow videos ────────────────────────────────────────────── */
@@ -1010,13 +1032,16 @@ function onVideoChange(ev) {
    through forever; the first video that plays starts again from the set time. Before anything has played
    in this session the browser may simply be refusing to autoplay — after two slow ones the bot stops
    skipping and asks you to press Play. */
-function loadLimit() { return S.loadMax * 1000 * Math.min(1 + B.loadSkips, 4); }
+function loadLimit() {
+  const sec = (!B.playedOnce && B.loadSkips === 0) ? Math.max(S.loadMax, 5) : S.loadMax;
+  return sec * 1000 * Math.min(1 + B.loadSkips, 4);
+}
 
 function armLoadTimer() {
   clearLoadTimer();
   if (!(S.loadMax > 0) || !B.active || !B.running || !YGW) return;
   if (!S.autoPlay) return;                               // clips are not meant to start by themselves
-  if (!(B.track > 0) || B.state === 1) return;              // no video asked for yet / already playing
+  if (!B.playerReady || !(B.track > 0) || B.state === 1) return;   // player not ready / no video asked for yet / already playing
   if (!B.playedOnce && B.loadSkips >= 2) return;
   B.loadTimer = setTimeout(skipSlowVideo, loadLimit());
 }
@@ -1203,10 +1228,12 @@ function onPlayerStateChange(ev) {
   B.state = st;
   if (st === 1) {                                   // playing
     B.everPlayed = true;
+    B.clipPlayed = true;
     B.playedOnce = true;                            // autoplay works from here on: slow videos may be skipped
     B.loadSkips = 0;
     clearLoadTimer();
     cancelPauseCheck();
+    clearKickTimer();
     touch();
     hideWait();
     /* you paused with the app, and now something plays. Either your pause had taken effect — the player
@@ -1227,13 +1254,19 @@ function onPlayerStateChange(ev) {
     if (B.inLead && !B.leadUntil) B.leadUntil = Date.now() + B.delayOn * 1000 + 2500;   // lead-in + YouGlish's caption lag
     if (B.cover && !B.coverUntil) B.coverUntil = Date.now() + coverCap();   // no caption may come: the cover cannot stay for good
   } else if (st === 0) {                            // the clip ended — YouGlish only auto-advances with its own cookie
+    clearKickTimer();
     if (B.running && B.everPlayed) autoNextClip();
   } else if (st === 2) {                            // paused: by you, or the split-second pause while a video loads
+    if (!B.clipPlayed) {                            // clip has not played yet: never treat initial load/seek pause as a user pause
+      if (S.autoPlay && B.running && !B.pausedAt) scheduleAutoKick(250);
+      return;
+    }
     if (Date.now() - B.videoChangedAt < 1200) return; // …right after a video change it is the player, not you
     if (Date.now() - B.botPauseAt < 3000) return;     // …or the bot pausing the old word at a word change
     B.pauseSeenAt = Date.now();                       // a real pause: the player has one (so a pause of yours took effect)
     if (was !== 2) { cancelPauseCheck(); B.pauseTimer = setTimeout(checkPause, 900); }
   } else if (st === 3) {                            // buffering
+    clearKickTimer();
     touch();
   }
 }
@@ -1241,7 +1274,7 @@ function onPlayerStateChange(ev) {
 /* a pause that is still there a moment later was made on purpose: the clock stops with it */
 function checkPause() {
   B.pauseTimer = null;
-  if (!B.active || B.state !== 2 || !B.running) return;
+  if (!B.active || B.state !== 2 || !B.running || !B.clipPlayed) return;
   setRunning(false);
   setStatus('Paused — press Play or Ctrl+Space to continue.', 'stay');
 }
@@ -1352,8 +1385,11 @@ function startSession(again) {
   B.unsavedSecs = 0;
   B.counted = true;
   B.everPlayed = false;
+  B.clipPlayed = false;
+  B.playKicked = false;
   B.playedOnce = false;                // nothing has played in this session yet: autoplay may still be blocked
   clearLoadTimer();
+  clearKickTimer();
   clearStatus();
   show('session');
   $('#sess-n').textContent = queue.length.toLocaleString();
@@ -1363,14 +1399,19 @@ function startSession(again) {
   renderPlay();
   showWait('Connecting to YouGlish…');
   const sid = ++B.sid;                     // only the session that asked may act on the answer
-  ensureYG()
-    .then(() => { if (B.active && B.sid === sid) { createWidget(); startWord(0); } })
-    .catch((err) => {
-      if (!B.active || B.sid !== sid) return;                     // that session was ended: its answer no longer matters
-      console.error('[ContextBot] the session could not start', err);   // never lose the reason
-      B.active = false;
-      showLoadError();
-    });
+  if (window.YG && window.YG.Widget) {
+    createWidget();
+    startWord(0);
+  } else {
+    ensureYG()
+      .then(() => { if (B.active && B.sid === sid) { createWidget(); startWord(0); } })
+      .catch((err) => {
+        if (!B.active || B.sid !== sid) return;                     // that session was ended: its answer no longer matters
+        console.error('[ContextBot] the session could not start', err);   // never lose the reason
+        B.active = false;
+        showLoadError();
+      });
+  }
 }
 
 function startWord(i) {
@@ -1385,10 +1426,10 @@ function startWord(i) {
   coverDown(); B.coverFlashUntil = 0; B.replaySoon = false;   // a new word: the loading note, not the cover
   B.pausedAt = 0; B.pauseSeenAt = 0; B.held = false;           // …and nothing of your last pause is pending: the new word plays
   B.deferredFinish = false; B.seekGuardUntil = 0;
-  B.state = -1; B.everPlayed = false; B.stuckTries = 0; B.failedClips = 0;
+  B.state = -1; B.everPlayed = false; B.clipPlayed = false; B.playKicked = false; B.stuckTries = 0; B.failedClips = 0;
   B.loadSkips = 0; B.videoId = '';
   B.randomLeft = 0;
-  clearSoon(); cancelNext(); cancelPauseCheck(); clearLoadTimer();
+  clearSoon(); cancelNext(); cancelPauseCheck(); clearKickTimer(); clearLoadTimer();
   clearStatus();
   showWait(`Loading “${w.t}”…`);
   renderWord();
@@ -1430,7 +1471,7 @@ function closeWord() {
 function advance() {
   setRunning(false);
   closeWord();
-  clearSoon(); cancelNext(); cancelPauseCheck();
+  clearSoon(); cancelNext(); cancelPauseCheck(); clearKickTimer(); clearLoadTimer();
   if (YGW) { B.botPauseAt = Date.now(); YGW.pause(); }
   if (B.i + 1 >= B.queue.length) return finish();
   startWord(B.i + 1);
@@ -1451,7 +1492,7 @@ function skipWord(why) {                        // 'user' · 'noresult' · 'stuc
 
 function finish() {
   B.active = false;
-  clearSoon(); cancelNext(); cancelPauseCheck(); clearLoadTimer();
+  clearSoon(); cancelNext(); cancelPauseCheck(); clearKickTimer(); clearLoadTimer();
   clearStatus();
   if (B.infoTimer) { clearTimeout(B.infoTimer); B.infoTimer = null; }
   $('#video-info').hidden = true;
@@ -1466,7 +1507,7 @@ function goHome() {
   closeWord();
   flushStats();
   B.active = false;
-  clearSoon(); cancelNext(); cancelPauseCheck(); clearLoadTimer();
+  clearSoon(); cancelNext(); cancelPauseCheck(); clearKickTimer(); clearLoadTimer();
   clearStatus();
   if (B.infoTimer) { clearTimeout(B.infoTimer); B.infoTimer = null; }
   $('#video-info').hidden = true;
@@ -1563,6 +1604,7 @@ function clearStatus() {
 function togglePlay() {
   if (!YGW) return;
   cancelPauseCheck();
+  clearKickTimer();
   if (B.running) {
     setRunning(false);
     B.pausedAt = Date.now();
@@ -1695,4 +1737,5 @@ renderHome();
 bindHome();
 bindSession();
 bindDone();
+ensureYG().catch(() => {});
 })();

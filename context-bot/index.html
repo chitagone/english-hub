@@ -171,15 +171,22 @@
       </div>
       <label class="sec-lab">before
         <input type="number" class="sec-in" data-sec="pre" min="0" max="15" step="1" value="4" aria-label="Seconds of context before the word"> s</label>
-      <label class="sec-lab">after, at most
-        <input type="number" class="sec-in" data-sec="post" min="0" max="15" step="1" value="4" aria-label="Seconds of context after the word, at most"> s</label>
+      <label class="sec-lab">after, up to
+        <input type="number" class="sec-in" data-sec="post" min="0" max="20" step="1" value="8" aria-label="Seconds of context after the word, at most"> s</label>
     </div>
     <div class="tg-row ctx-cover">
-      <div class="tg-text"><b>Show your line first</b><small>While a clip opens earlier, after Back and through a replay, YouGlish keeps your word's line on screen instead of the line being spoken. Keep the player covered with your line — the word highlighted — until the caption matches the speech.</small></div>
-      <div class="chips switch" id="cover-chips" role="group" aria-label="Cover the start of the context">
+      <div class="tg-text"><b>Show your line first</b><small>While a clip opens earlier, after Back and through a replay, YouGlish keeps your word's line on screen instead of the line being spoken. Keep the player covered with your line — the word highlighted — until the caption matches the speech, for a moment at most after the video has started.</small></div>
+      <div class="chips switch" id="cover-chips" role="group" aria-label="Show your line first">
         <button class="chip-ch" data-on="1" aria-pressed="true">ON</button><button class="chip-ch" data-on="0" aria-pressed="false">OFF</button>
       </div>
     </div>
+    <p class="ctx-note cover-time" id="cover-max-note">Covered for at most
+      <select class="sel-in" id="cover-max" aria-label="How long the player may stay covered after the video has started">
+        <option value="1">1 s</option>
+        <option value="1.5">1.5 s</option>
+        <option value="2">2 s</option>
+        <option value="0">until the caption is right</option>
+      </select> after the video has started — YouGlish's caption is usually right again within 1.5 s, and waiting longer hides a video that is already playing.</p>
     <p class="ctx-note" id="ctx-note"></p>
   </div>
 
@@ -279,7 +286,7 @@
     <div class="how-step">
       <span class="how-n">3</span>
       <b>Listen</b>
-      <small>Clips play one after another. The bot moves on when time is up — and pauses when you leave the page.</small>
+      <small>Clips play one after another. The bot moves on when time is up, and keeps playing while you do other things — close the tab to stop it.</small>
     </div>
   </div>
 </section>

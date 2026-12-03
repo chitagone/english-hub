@@ -111,6 +111,9 @@ const S = {
   ctxMode: (() => { const m = { auto: 'smart', always: 'fixed' }[set0.ctxMode] || set0.ctxMode; return ['smart', 'fixed', 'off'].includes(m) ? m : 'smart'; })(),
   ctxPre: clampSec(set0.ctxPre, DEFAULT_CTX.pre),
   ctxPost: clampSec(set0.ctxPost, DEFAULT_CTX.post),
+  // YouGlish keeps the word's own caption on screen while a clip starts earlier (see "the cover over the
+  // player" below): keep the player covered until the caption is the line being spoken again
+  cover: set0.cover != null ? !!set0.cover : true,
   // the player (YouGlish settings) …
   capSize: clampSec(set0.capSize, DEFAULT_PLAYER.capSize, 10, 60),
   capColor: hexColor(set0.capColor, DEFAULT_PLAYER.capColor),
@@ -142,7 +145,7 @@ function persistSet() {
     timeMode: S.timeMode, min: S.min, sameMin: S.sameMin,
     len: S.len, shuffle: S.shuffle, accent: S.accent, replay: S.replay, after: S.after,
     autoPlay: S.autoPlay, videoInfo: S.videoInfo, restricted: S.restricted, random: S.random,
-    ctxMode: S.ctxMode, ctxPre: S.ctxPre, ctxPost: S.ctxPost,
+    ctxMode: S.ctxMode, ctxPre: S.ctxPre, ctxPost: S.ctxPost, cover: S.cover,
     capSize: S.capSize, capColor: S.capColor, markColor: S.markColor, quality: S.quality,
     backSec: S.backSec, loadMax: S.loadMax,
   });
@@ -401,7 +404,7 @@ function renderOpts() {
     : 'clips play exactly as YouGlish shows them';
   $('#ctx-note').innerHTML = `${name}: ${how}`.replace('{pre}', S.ctxPre).replace('{post}', S.ctxPost);
   /* the YouGlish switches */
-  const switches = [['autoplay-chips', S.autoPlay], ['autonext-chips', S.after === 'next'], ['videoinfo-chips', S.videoInfo], ['restricted-chips', S.restricted], ['random-chips', S.random]];
+  const switches = [['autoplay-chips', S.autoPlay], ['autonext-chips', S.after === 'next'], ['videoinfo-chips', S.videoInfo], ['restricted-chips', S.restricted], ['random-chips', S.random], ['cover-chips', S.cover]];
   for (const [id, on] of switches) {
     const box = document.getElementById(id);
     box.classList.toggle('off', !on);
@@ -606,6 +609,7 @@ function bindHome() {
   chipRow('#videoinfo-chips', (d) => { S.videoInfo = d.on === '1'; changed(); });
   chipRow('#restricted-chips', (d) => { S.restricted = d.on === '1'; changed(); });
   chipRow('#random-chips', (d) => { S.random = d.on === '1'; changed(); });
+  chipRow('#cover-chips', (d) => { S.cover = d.on === '1'; changed(); });
   /* captions, quality, the back/forward duration, slow videos */
   $('#cap-color').addEventListener('input', (e) => { S.capColor = hexColor(e.target.value, S.capColor); persistSet(); });
   $('#marker-color').addEventListener('input', (e) => { S.markColor = hexColor(e.target.value, S.markColor); persistSet(); });
@@ -625,6 +629,8 @@ function bindHome() {
 const B = {
   active: false,
   queue: [], i: -1,
+  cover: null, coverUntil: 0, coverFlashUntil: 0, coverSec: 0, replaySoon: false, coverPending: false, coverSeq: 0,   // the cover over the player: 'lead' | 'seek' · the moment a timer takes it down · the flash of the word's line that follows a replay · a replay is half a second away · its uncovering is scheduled (the number of the scheduled one)
+  queryLine: '',                  // the word's caption as plain text: the cover shows it as the line that comes next
   cut: null,                       // { all, take, left }: the book words that matched when the session began, how many
                                    // of them "How many" let in — for "Up next · 20 of 97 words"
   running: false,                 // the clock of the current word is running
@@ -647,6 +653,7 @@ const B = {
   state: -1, everPlayed: false, lastProgressAt: 0, stuckTries: 0, failedClips: 0, botPauseAt: 0, videoChangedAt: 0,
   nextTimer: null, pauseTimer: null, timers: new Set(),
   sid: 0,                         // the number of the current session: an answer that comes late belongs to an older one
+  away: false, awayPaused: false, // the page is out of sight (another tab, another app): nothing may sound there · the app paused for it
   // a video that takes too long to start is skipped
   loadTimer: null, loadSkips: 0, playedOnce: false,   // … each further slow video in a row gets more time …
   videoId: '',                    // the YouTube id of the current video (for its title and link)
@@ -709,8 +716,19 @@ function createWidget() {
   const wait = document.createElement('div');
   wait.className = 'yg-wait';
   wait.id = 'yg-wait';
+  /* the cover over the player, over the player and the loading note alike (see coverUp) */
+  const cover = document.createElement('div');
+  cover.className = 'yg-cover';
+  cover.id = 'yg-cover';
+  for (const [tag, id] of [['b', 'yc-kick'], ['q', 'yc-line'], ['small', 'yc-foot']]) {
+    const kid = document.createElement(tag);
+    kid.id = id;
+    cover.appendChild(kid);
+  }
+  cover.hidden = true;
   host.appendChild(stage);
   host.appendChild(wait);
+  host.appendChild(cover);
   /* on the dark theme the caption keeps the page's light colour until you choose one of your own */
   const cap = S.capColor === DEFAULT_PLAYER.capColor && dark ? CAP_COLOR_DARK : S.capColor;
   /* YouGlish replaces #yg-stage with its player iframe and talks to us through the events below */
@@ -770,6 +788,7 @@ function randomJump() {
 }
 
 function destroyWidget() {
+  coverDown();                                        // the cover lives inside the host that is cleared here
   YGW = null;
   $('#yg-host').innerHTML = '';
 }
@@ -813,6 +832,8 @@ function decodeCaption(s) {
   s = String(s || '').replace(/%u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
   try { return decodeURIComponent(s); } catch { return s; }
 }
+/* the same caption without YouGlish's marks around the query word ([[[take]]] [[[off]]]) */
+const plainCaption = (text) => String(text).replace(/\[\[\[|\]\]\]/g, '').replace(/\s+/g, ' ').trim();
 
 /* context after the word: "fixed" always; "smart" only when the word's caption does not end a sentence
    (YouGlish cuts its captions by time, so the sentence often goes on in the next one) */
@@ -838,6 +859,74 @@ function onFetchDone(ev) {
   }
 }
 
+/* ── the cover over the player ────────────────────────────────
+   YouGlish changes its caption only when a line begins. A clip that opens earlier than the word — and
+   one you seek back, or replay — starts in the middle of an earlier line, and until a line begins
+   YouGlish keeps showing the word's own line: not what is being said. Measured live: the first
+   1.3–1.8 s of a 4 s lead-in, 0.5–1.1 s after Back 5 s, and after a replay the whole lead-in, of
+   which YouGlish reports nothing at all (it puts the word's line back at once, with an event that looks
+   live). So the player stays covered until the caption is right again. YouGlish's first live caption
+   says when; where it says nothing a timer does: the lead-in length for a clip that opened earlier (the
+   word's line begins then), 3.5 s for a seek. Nothing we can send the player makes it show the line
+   that is being spoken — a small nudge and a seek while paused were tried live. */
+const COVER_SEEK_MS = 3500;
+const COVER_FLASH_MS = 700;
+const COVER_GRACE_MS = 400;
+
+function coverUp(kind, sec, playing) {
+  if (!S.cover) { coverDown(); return; }
+  B.cover = kind;
+  B.coverSec = sec || 0;
+  B.coverUntil = 0;
+  B.coverPending = false;
+  B.coverSeq += 1;                  // whatever was about to take a cover down no longer applies
+  if (playing) coverArm();          // a seek or a replay in a running clip: the clock starts now; a new clip: when it plays
+  renderCover();
+}
+
+/* the latest moment for the cover when YouGlish reports nothing (called once per cover) */
+function coverArm() {
+  if (B.cover && !B.coverUntil) B.coverUntil = Date.now() + coverCap();
+}
+
+/* how long the cover may stay when YouGlish reports nothing: a clip that opened earlier is at the word's
+   own line after its lead-in; a seek lands somewhere unknown — 3.5 s covers every line length seen live */
+function coverCap() {
+  return B.cover === 'lead' ? B.delayOn * 1000 + 800 : COVER_SEEK_MS;
+}
+
+function coverDown() {
+  B.cover = null;
+  B.coverUntil = 0;
+  B.coverPending = false;
+  const el = $('#yg-cover');
+  if (el) el.hidden = true;
+}
+
+/* YouGlish announces a caption change a moment before the caption area shows it (measured live: usually
+   well under half a second, up to about a second in a throttled browser) — so the cover comes down a
+   short moment after the announcement, not on it, or the old line would flash once more */
+function coverDownSoon() {
+  if (B.coverPending) return;
+  B.coverPending = true;
+  const seq = B.coverSeq;
+  setTimeout(() => { if (B.cover && B.coverPending && B.coverSeq === seq) coverDown(); }, COVER_GRACE_MS);
+}
+
+function renderCover() {
+  const el = $('#yg-cover');
+  if (!el) return;
+  if (!B.cover) { el.hidden = true; return; }
+  $('#yc-kick').textContent = B.cover === 'seek'
+    ? `Back ${B.coverSec} s — context before the word`
+    : 'Context before the word';
+  $('#yc-line').textContent = B.queryLine;
+  $('#yc-foot').textContent = B.queryLine
+    ? 'your line — it comes next. The captions are back with the line before it.'
+    : 'The captions are back with the line before your word.';
+  el.hidden = false;
+}
+
 /* a clip that opens earlier shows the caption before the word first — that is not the clip ending */
 function armLead() {
   B.inLead = B.delayOn > 0;
@@ -846,6 +935,7 @@ function armLead() {
   B.inQuery = false;
   B.postRolling = false;
   B.sentenceDone = false;
+  if (B.delayOn > 0) coverUp('lead', 0, false); else coverDown();   // the clip opens earlier: YouGlish would show the word's line over the context
 }
 
 function onVideoChange(ev) {
@@ -855,6 +945,7 @@ function onVideoChange(ev) {
   B.sawQuery = false;
   B.queryCapId = null;
   B.posDone = false; B.needPost = false;
+  B.queryLine = ''; B.coverFlashUntil = 0; B.replaySoon = false;   // a new clip: its word's line is not known yet, and no replay is pending
   armLead();
   B.deferredFinish = false; B.seekGuardUntil = 0;
   B.lastConsumed = 0;                 // a new clip can be over right away: the "same moment" window starts again
@@ -969,8 +1060,14 @@ function onCaptionChange(ev) {
      the clip is loaded (with current_time -1 or none) — that one is not live. */
   const t = Number(ev.current_time);
   const live = (Number.isFinite(t) && t >= 0) || B.state === 1 || B.state === 3;
-  if (queryIn(text, cur().t)) {
+  const isQuery = queryIn(text, cur().t);
+  /* the cover comes down the moment YouGlish's caption is the line being spoken again: its first live
+     caption. Not on the word's line that YouGlish puts back when a replay rewinds — that one looks
+     live, and it is not the moment — and not while a replay is only half a second away. */
+  if (B.cover && live && !B.replaySoon && !B.coverPending && !(isQuery && Date.now() < B.coverFlashUntil)) coverDownSoon();
+  if (isQuery) {
     B.sawQuery = true;
+    B.queryLine = plainCaption(text);
     B.queryCapId = ev.id;
     B.deferredFinish = false;
     if (!B.posDone) {                 // once per clip: decide what comes after the word
@@ -978,6 +1075,7 @@ function onCaptionChange(ev) {
       B.posDone = true;
       renderTrack();
     }
+    if (B.cover) renderCover();      // the cover shows the word's line as the line that comes next
     if (live && Date.now() >= B.seekGuardUntil) {
       B.inLead = false;
       B.inQuery = true;
@@ -1021,9 +1119,13 @@ function clipFinished() {
   if (!B.running || !YGW || S.after === 'play') return;  // "keep playing": the video goes on by itself
   if (B.views < S.replay) {
     B.clips += 1;
+    B.replaySoon = true;               // the clip is about to rewind: the cover stays up for it, whatever is reported meanwhile
     armLead();                        // replay() starts again where the clip was loaded — with its lead-in
     B.seekGuardUntil = t + 1200;      // (and first shows the word's caption once before seeking)
-    soon(() => { if (B.active && YGW) YGW.replay(); });
+    soon(() => {
+      B.replaySoon = false;
+      if (B.active && YGW) { B.coverFlashUntil = Date.now() + COVER_FLASH_MS; coverUp('lead', 0, true); YGW.replay(); }   // the cover, raised again for the rewind itself
+    });
   } else if (B.needPost) {
     B.postRolling = true;             // context after: let the next captions play — until the sentence ends …
     autoNextClip(S.ctxPost * 1000);   // … but at most this long
@@ -1042,6 +1144,8 @@ function seekBackForContext(sec) {
   B.postRolling = false;
   B.deferredFinish = false;
   B.seekGuardUntil = Date.now() + sec * 1000 + 500;
+  coverUp('seek', sec, B.state === 1);   // YouGlish keeps the caption it had until the next line begins
+  B.coverFlashUntil = Date.now() + COVER_FLASH_MS;
   YGW.move(-sec);
   touch();
 }
@@ -1059,9 +1163,11 @@ function onPlayerStateChange(ev) {
     cancelPauseCheck();
     touch();
     hideWait();
+    if (B.away && YGW) { YGW.pause(); return; }     // the page is out of sight: a clip that starts there is stopped at once
     if (!B.running) setRunning(true);
     clearStatus();
     if (B.inLead && !B.leadUntil) B.leadUntil = Date.now() + B.delayOn * 1000 + 2500;   // lead-in + YouGlish's caption lag
+    if (B.cover && !B.coverUntil) B.coverUntil = Date.now() + coverCap();   // no caption may come: the cover cannot stay for good
   } else if (st === 0) {                            // the clip ended — YouGlish only auto-advances with its own cookie
     if (B.running && B.everPlayed) autoNextClip();
   } else if (st === 2) {                            // paused: by you, or the split-second pause while a video loads
@@ -1131,6 +1237,8 @@ function tick() {
   renderTimer();
   watchdog();
   const now = Date.now();
+  /* YouGlish reported nothing since the cover went up (a replay does that): it comes down by the clock */
+  if (B.cover && B.coverUntil && now >= B.coverUntil) coverDown();
   /* the lead-in is long over and the word's caption was never reported again (it was previewed at load
      and is the clip's first caption): from here on it counts as the caption on screen */
   if (B.active && B.inLead && B.leadUntil && now >= B.leadUntil) {
@@ -1175,6 +1283,7 @@ function startSession(again) {
   if (!queue.length) return;
   if (fresh) B.cut = bookCut();
   B.active = true;
+  B.away = false;                  // a session starts in view (you press Start) — leaving is noticed from here on
   B.queue = queue;
   B.i = -1;
   B.done = new Set();
@@ -1214,6 +1323,7 @@ function startWord(i) {
   B.views = 0; B.sawQuery = false; B.inQuery = false; B.queryCapId = null; B.lastConsumed = 0;
   B.posDone = false; B.needPost = false; B.postRolling = false; B.sentenceDone = false;
   B.inLead = false; B.leadUntil = 0;
+  coverDown(); B.coverFlashUntil = 0; B.replaySoon = false;   // a new word: the loading note, not the cover
   B.deferredFinish = false; B.seekGuardUntil = 0;
   B.state = -1; B.everPlayed = false; B.stuckTries = 0; B.failedClips = 0;
   B.loadSkips = 0; B.videoId = '';
@@ -1385,6 +1495,19 @@ function clearStatus() {
 
 /* ── transport ──────────────────────────────────────────────── */
 
+/* you left the page while a session was on (another tab, another app): nothing may sound on behind it.
+   The player is paused and the clock stops — the same as your own Pause — and it stays that way when
+   you come back. A clip that starts while the page is out of sight is stopped at once (onPlayerStateChange). */
+function pauseWhileAway() {
+  if (!B.active) return;
+  B.away = true;
+  if (!B.running) return;                     // already paused, or nothing has started yet: there is nothing to stop
+  B.awayPaused = true;
+  setRunning(false);
+  if (YGW) YGW.pause();
+  setStatus('Paused while you were away — press Play or Ctrl+Space to continue.', 'stay');
+}
+
 function togglePlay() {
   if (!YGW) return;
   cancelPauseCheck();
@@ -1408,7 +1531,7 @@ function act(name) {
     case 'fwd':    if (YGW) { YGW.move(S.backSec); touch(); } break;
     case 'prev':   if (YGW) { cancelNext(); YGW.previous(); touch(); } break;
     case 'next':   if (YGW) { cancelNext(); B.clips += 1; YGW.next(); touch(); } break;
-    case 'replay': if (YGW) { cancelNext(); B.clips += 1; armLead(); B.seekGuardUntil = Date.now() + 1200; YGW.replay(); touch(); } break;
+    case 'replay': if (YGW) { cancelNext(); B.clips += 1; armLead(); B.seekGuardUntil = Date.now() + 1200; B.coverFlashUntil = Date.now() + COVER_FLASH_MS; coverArm(); YGW.replay(); touch(); } break;
     case 'restart': startWord(B.i); break;
     case 'skip': skipWord('user'); break;
   }
@@ -1467,7 +1590,17 @@ function bindSession() {
   });
   $('#btn-theme-s').addEventListener('click', () => setTheme(isDark() ? 'light' : 'dark'));
   window.addEventListener('keydown', onKeyDown);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  /* out of sight, out of sound: another tab or another app must not get the clips playing on behind it */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { pauseWhileAway(); return; }
+    if (B.away) {
+      B.away = false;
+      if (B.active && B.awayPaused) setStatus('Paused while you were away — press Play or Ctrl+Space to continue.', 'stay');   // a pause of your own keeps its own note
+      B.awayPaused = false;
+    }
+    tick();
+  });
+  window.addEventListener('pagehide', () => { if (YGW) YGW.pause(); });   // off to another page: silence first
   setInterval(tick, 250);
 }
 

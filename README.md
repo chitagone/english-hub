@@ -67,7 +67,10 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   restart the word. The clock stops when you pause, a video that will not
   play is skipped, and a word is given up when YouGlish has no video for it
   or three videos in a row will not play — the summary lists every word that
-  was not heard in full and why.
+  was not heard in full and why. **Leaving the page pauses the session**
+  (another tab, another app): nothing sounds on behind it, the clock and the
+  bot stop, a clip that starts meanwhile is stopped at once, and when you
+  come back the page says so and waits for Play.
 - **How many** — one session takes **10 / 20 / 50 / All** of the book's words
   (your own always all play), so "All matching words" does not turn into a
   five-hour sitting by accident. When words are left out, the page says so:
@@ -85,6 +88,18 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   already ends a sentence. **Fixed** always plays the full time after the
   word, **Off** plays the captions as they come; both numbers are yours
   (0–15 s). On the player line you see what the current clip does.
+- **Cover the start of the context** (on by default) — YouGlish changes its
+  caption only when a line begins, and it shows the word's own line from the
+  moment a clip is loaded. So while a clip that opened earlier is still on the
+  line *before* that, its caption is one line ahead of the sound: measured
+  live, the first 1.3–1.8 s of a 4 s lead-in, 0.5–1.1 s after Back, and the
+  whole lead-in after a replay (YouGlish reports nothing then). Nothing the
+  widget accepts changes that (a small nudge and a seek while paused were
+  tried). So the player stays covered — "Context before the word", with your
+  line as the line that comes next — until the caption is right again:
+  YouGlish's first live caption says when (plus a moment for its caption area
+  to follow), and where it reports nothing a timer does (the lead-in length,
+  3.5 s for a seek). Switch it off to see the player exactly as it is.
 - **Player — YouGlish's settings** — YouGlish's own settings page cannot
   reach a player embedded in another site, so its switches are here, done
   the way the embedded player allows: **Auto play** (OFF: every clip loads

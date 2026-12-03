@@ -539,6 +539,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .sec-in:focus { border-color: var(--ac); outline: none; }
 .ctx-note { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--mut); }
 .ctx-note b { color: var(--ink); }
+.ctx-set .tg-row { margin-top: 10px; border-bottom: none; border-top: 1px solid var(--line); }
 
 /* ── player: YouGlish settings + slow videos ────────────────── */
 
@@ -753,6 +754,33 @@ kbd {
 }
 .yg-err p { color: var(--mut); font-weight: 700; font-size: 14.5px; max-width: 36ch; }
 .yg-err .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* the cover over the player: YouGlish keeps the word's own line on screen while the context before it
+   plays (a clip that opens earlier, a seek back, a replay) — so the player stays covered until its
+   caption is the line being spoken. Opaque on purpose: the misleading caption must not show through. */
+.yg-cover {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  padding: 24px;
+  text-align: center;
+  background: var(--bg-deep);
+  color: var(--ink);
+  pointer-events: none;
+  animation: coverIn .25s ease-out;
+}
+.yg-cover b {
+  font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--mut);
+}
+.yg-cover q {
+  quotes: '“' '”';
+  font-family: var(--disp); font-weight: 700; font-size: 21px; line-height: 1.3;
+  max-width: 34ch;
+  overflow-wrap: anywhere;
+}
+.yg-cover q:empty { display: none; }
+.yg-cover small { font-size: 12.5px; font-weight: 600; color: var(--mut); max-width: 42ch; }
+@keyframes coverIn { from { opacity: 0; } }
 
 .yg-status {
   display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;

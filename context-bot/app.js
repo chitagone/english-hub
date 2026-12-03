@@ -702,11 +702,11 @@ function clearKickTimer() { if (B.kickTimer) { clearTimeout(B.kickTimer); B.kick
 function scheduleAutoKick(delayMs = 450) {
   clearKickTimer();
   if (!B.active || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicks >= 3 || B.randomLeft > 0) return;
-  if (B.state === 1 || B.state === 3) return;
+  if (B.state === 1) return;
   B.kickTimer = setTimeout(() => {
     B.kickTimer = null;
     if (!B.active || !YGW || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicks >= 3 || B.randomLeft > 0) return;
-    if (B.state === 1 || B.state === 3) return;
+    if (B.state === 1) return;
     B.playKicks += 1;
     YGW.play();
     if (B.playKicks < 3) scheduleAutoKick(900 * B.playKicks);
@@ -1062,7 +1062,7 @@ function skipSlowVideo() {
     armLoadTimer();
     return;
   }
-  if (!B.playedOnce && B.loadSkips >= 2) {                  // nothing has ever played: probably autoplay is blocked
+  if (!B.playedOnce && B.loadSkips >= 2 && (B.state !== 3 || B.loadSkips >= 4)) {   // nothing has ever played: probably autoplay is blocked
     setRunning(false);
     setStatus('The videos do not start by themselves — press Play.', 'stay');
     return;
@@ -1273,8 +1273,8 @@ function onPlayerStateChange(ev) {
     B.pauseSeenAt = Date.now();                       // a real pause: the player has one (so a pause of yours took effect)
     if (was !== 2) { cancelPauseCheck(); B.pauseTimer = setTimeout(checkPause, 900); }
   } else if (st === 3) {                            // buffering
-    clearKickTimer();
     touch();
+    if (!B.clipPlayed && S.autoPlay && B.running && !B.pausedAt) scheduleAutoKick(1200);
   } else if (st === 5) {                            // cued: ready to play, kick if autoplay is ON
     touch();
     if (!B.clipPlayed && S.autoPlay && B.running && !B.pausedAt) scheduleAutoKick(200);
@@ -1466,6 +1466,8 @@ function loadWord() {
   B.delayOn = d;
   touch();
   YGW.fetch(cur().t, 'english', ACCENTS[S.accent]);
+  const fr = document.getElementById('fr_yg-stage');
+  if (fr) fr.setAttribute('allow', 'autoplay *; fullscreen; microphone; camera');
 }
 
 /* the seconds of the current word go into the session total exactly once */

@@ -88,7 +88,8 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   already ends a sentence. **Fixed** always plays the full time after the
   word, **Off** plays the captions as they come; both numbers are yours
   (0–15 s). On the player line you see what the current clip does.
-- **Cover the start of the context** (on by default) — YouGlish changes its
+- **Show your line first** (on by default; it covers the player) — YouGlish
+  changes its
   caption only when a line begins, and it shows the word's own line from the
   moment a clip is loaded. So while a clip that opened earlier is still on the
   line *before* that, its caption is one line ahead of the sound: measured
@@ -96,7 +97,8 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   whole lead-in after a replay (YouGlish reports nothing then). Nothing the
   widget accepts changes that (a small nudge and a seek while paused were
   tried). So the player stays covered — "Context before the word", with your
-  line as the line that comes next — until the caption is right again:
+  line as the line that comes next, your word highlighted in your own
+  “Word highlight” colour — until the caption is right again:
   YouGlish's first live caption says when (plus a moment for its caption area
   to follow), and where it reports nothing a timer does (the lead-in length,
   3.5 s for a seek). Switch it off to see the player exactly as it is.

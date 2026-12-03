@@ -630,7 +630,7 @@ const B = {
   active: false,
   queue: [], i: -1,
   cover: null, coverUntil: 0, coverFlashUntil: 0, coverSec: 0, replaySoon: false, coverPending: false, coverSeq: 0,   // the cover over the player: 'lead' | 'seek' · the moment a timer takes it down · the flash of the word's line that follows a replay · a replay is half a second away · its uncovering is scheduled (the number of the scheduled one)
-  queryLine: '',                  // the word's caption as plain text: the cover shows it as the line that comes next
+  queryLine: '', queryMarked: '',   // the word's caption as the cover shows it — the line that comes next: plain, and with YouGlish's marks around the word
   cut: null,                       // { all, take, left }: the book words that matched when the session began, how many
                                    // of them "How many" let in — for "Up next · 20 of 97 words"
   running: false,                 // the clock of the current word is running
@@ -834,6 +834,11 @@ function decodeCaption(s) {
 }
 /* the same caption without YouGlish's marks around the query word ([[[take]]] [[[off]]]) */
 const plainCaption = (text) => String(text).replace(/\[\[\[|\]\]\]/g, '').replace(/\s+/g, ' ').trim();
+/* the caption as HTML, with the query word highlighted where YouGlish's marks are. The text is YouGlish's,
+   so it is escaped before the marks are turned into <mark> */
+function lineHtml(marked) {
+  return esc(String(marked).replace(/\s+/g, ' ').trim()).replace(/\[\[\[(.+?)\]\]\]/g, '<mark>$1</mark>');
+}
 
 /* context after the word: "fixed" always; "smart" only when the word's caption does not end a sentence
    (YouGlish cuts its captions by time, so the sentence often goes on in the next one) */
@@ -920,7 +925,8 @@ function renderCover() {
   $('#yc-kick').textContent = B.cover === 'seek'
     ? `Back ${B.coverSec} s — context before the word`
     : 'Context before the word';
-  $('#yc-line').textContent = B.queryLine;
+  el.style.setProperty('--mark', S.markColor);       // the word is highlighted in your own "Word highlight" colour
+  $('#yc-line').innerHTML = B.queryMarked ? lineHtml(B.queryMarked) : '';
   $('#yc-foot').textContent = B.queryLine
     ? 'your line — it comes next. The captions are back with the line before it.'
     : 'The captions are back with the line before your word.';
@@ -945,7 +951,7 @@ function onVideoChange(ev) {
   B.sawQuery = false;
   B.queryCapId = null;
   B.posDone = false; B.needPost = false;
-  B.queryLine = ''; B.coverFlashUntil = 0; B.replaySoon = false;   // a new clip: its word's line is not known yet, and no replay is pending
+  B.queryLine = ''; B.queryMarked = ''; B.coverFlashUntil = 0; B.replaySoon = false;   // a new clip: its word's line is not known yet, and no replay is pending
   armLead();
   B.deferredFinish = false; B.seekGuardUntil = 0;
   B.lastConsumed = 0;                 // a new clip can be over right away: the "same moment" window starts again
@@ -1068,6 +1074,7 @@ function onCaptionChange(ev) {
   if (isQuery) {
     B.sawQuery = true;
     B.queryLine = plainCaption(text);
+    B.queryMarked = text;
     B.queryCapId = ev.id;
     B.deferredFinish = false;
     if (!B.posDone) {                 // once per clip: decide what comes after the word

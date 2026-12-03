@@ -774,11 +774,20 @@ kbd {
 }
 .yg-cover q {
   quotes: '“' '”';
-  font-family: var(--disp); font-weight: 700; font-size: 21px; line-height: 1.3;
+  font-family: var(--disp); font-weight: 700; font-size: 22px; line-height: 1.45;
   max-width: 34ch;
   overflow-wrap: anywhere;
 }
 .yg-cover q:empty { display: none; }
+.yg-cover mark {                    /* your word inside the line, in your own "Word highlight" colour */
+  background: var(--mark, #ffff00);
+  color: #17222e;
+  font-weight: 800;
+  border-radius: 5px;
+  padding: 0 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 .yg-cover small { font-size: 12.5px; font-weight: 600; color: var(--mut); max-width: 42ch; }
 @keyframes coverIn { from { opacity: 0; } }
 

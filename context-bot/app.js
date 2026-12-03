@@ -668,7 +668,7 @@ const B = {
   postRolling: false, sentenceDone: false, postOver: false, postTimer: null,   // playing on after the word … until the sentence-ending caption is over · the time is up: the next line is the last · the timer that says so
   fresh: false, pendingOrder: false,   // the player was just built · it still has to be told "start earlier" once it reports in
   seekGuardUntil: 0, deferredFinish: false,   // just seeked backwards by hand: the word's caption went away on purpose
-  state: -1, everPlayed: false, clipPlayed: false, playKicked: false, lastProgressAt: 0, stuckTries: 0, failedClips: 0, botPauseAt: 0, videoChangedAt: 0,
+  state: -1, everPlayed: false, clipPlayed: false, playKicks: 0, lastProgressAt: 0, stuckTries: 0, failedClips: 0, botPauseAt: 0, videoChangedAt: 0,
   nextTimer: null, pauseTimer: null, kickTimer: null, timers: new Set(),
   sid: 0,                         // the number of the current session: an answer that comes late belongs to an older one
   pausedAt: 0, pauseSeenAt: 0, held: false,   // you paused with the app (ms) · the player has reported a pause since then · a clip slipped past that pause and is waiting for your Play
@@ -701,14 +701,15 @@ function cancelPauseCheck() { if (B.pauseTimer) { clearTimeout(B.pauseTimer); B.
 function clearKickTimer() { if (B.kickTimer) { clearTimeout(B.kickTimer); B.kickTimer = null; } }
 function scheduleAutoKick(delayMs = 450) {
   clearKickTimer();
-  if (!B.active || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicked || B.randomLeft > 0) return;
+  if (!B.active || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicks >= 3 || B.randomLeft > 0) return;
   if (B.state === 1 || B.state === 3) return;
   B.kickTimer = setTimeout(() => {
     B.kickTimer = null;
-    if (!B.active || !YGW || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicked || B.randomLeft > 0) return;
+    if (!B.active || !YGW || !S.autoPlay || !B.running || B.pausedAt || B.clipPlayed || !B.playerReady || B.playKicks >= 3 || B.randomLeft > 0) return;
     if (B.state === 1 || B.state === 3) return;
-    B.playKicked = true;
+    B.playKicks += 1;
     YGW.play();
+    if (B.playKicks < 3) scheduleAutoKick(900 * B.playKicks);
   }, delayMs);
 }
 function touch() { B.lastProgressAt = Date.now(); }
@@ -806,7 +807,9 @@ function onPlayerReady() {
    before it loads the first clip) it can take orders. That is when the first word gets its "start
    earlier": sent before, the order is lost — the player's page is not there to hear it. */
 function onWidgetReady() {
-  if (!B.active || !YGW || !B.pendingOrder) return;
+  if (!B.active || !YGW) return;
+  touch();
+  if (!B.pendingOrder) return;
   B.pendingOrder = false;
   const d = ctxDelay();
   if (d > 0) YGW.setDelayStart(d);
@@ -1004,7 +1007,7 @@ function onVideoChange(ev) {
   B.videoChangedAt = Date.now();
   B.state = -1;                       // a new video: nothing is playing until YouGlish says so (the caption it previews now is not "live")
   B.clipPlayed = false;
-  B.playKicked = false;
+  B.playKicks = 0;
   cancelPauseCheck();
   clearKickTimer();
   B.leftDuringLead = false;
@@ -1055,6 +1058,10 @@ function skipSlowVideo() {
   if (!B.active || !B.running || !YGW || B.state === 1) return;
   const waited = loadLimit() / 1000;
   B.loadSkips += 1;
+  if (!B.playedOnce && B.loadSkips === 1 && B.state === 3) {   // cold first video is actively buffering: give it one more window
+    armLoadTimer();
+    return;
+  }
   if (!B.playedOnce && B.loadSkips >= 2) {                  // nothing has ever played: probably autoplay is blocked
     setRunning(false);
     setStatus('The videos do not start by themselves — press Play.', 'stay');
@@ -1268,6 +1275,9 @@ function onPlayerStateChange(ev) {
   } else if (st === 3) {                            // buffering
     clearKickTimer();
     touch();
+  } else if (st === 5) {                            // cued: ready to play, kick if autoplay is ON
+    touch();
+    if (!B.clipPlayed && S.autoPlay && B.running && !B.pausedAt) scheduleAutoKick(200);
   }
 }
 
@@ -1353,7 +1363,7 @@ function watchdog() {
   if (!B.running || !YGW) return;
   const idle = Date.now() - B.lastProgressAt;
   if (!B.everPlayed) {
-    if (idle >= 10000 && B.state !== 1 && B.state !== 3) {       // autoplay was blocked or the word is still loading
+    if (idle >= 15000 && !B.loadTimer && B.state !== 1 && B.state !== 3) {   // autoplay was blocked or the word is still loading
       setRunning(false);
       setStatus('The clock starts when the video plays — press Play if it does not start.');
       touch();
@@ -1386,7 +1396,7 @@ function startSession(again) {
   B.counted = true;
   B.everPlayed = false;
   B.clipPlayed = false;
-  B.playKicked = false;
+  B.playKicks = 0;
   B.playedOnce = false;                // nothing has played in this session yet: autoplay may still be blocked
   clearLoadTimer();
   clearKickTimer();
@@ -1426,7 +1436,7 @@ function startWord(i) {
   coverDown(); B.coverFlashUntil = 0; B.replaySoon = false;   // a new word: the loading note, not the cover
   B.pausedAt = 0; B.pauseSeenAt = 0; B.held = false;           // …and nothing of your last pause is pending: the new word plays
   B.deferredFinish = false; B.seekGuardUntil = 0;
-  B.state = -1; B.everPlayed = false; B.clipPlayed = false; B.playKicked = false; B.stuckTries = 0; B.failedClips = 0;
+  B.state = -1; B.everPlayed = false; B.clipPlayed = false; B.playKicks = 0; B.stuckTries = 0; B.failedClips = 0;
   B.loadSkips = 0; B.videoId = '';
   B.randomLeft = 0;
   clearSoon(); cancelNext(); cancelPauseCheck(); clearKickTimer(); clearLoadTimer();

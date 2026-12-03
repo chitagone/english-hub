@@ -1,6 +1,6 @@
 /* English Hub service worker — offline app shell.
    Bump CACHE_VERSION whenever app files change to force a refresh. */
-const CACHE_VERSION = "hub-v47";
+const CACHE_VERSION = "hub-v48";
 const APP_SHELL = [
   "./",
   "index.html",
@@ -23,7 +23,7 @@ const APP_SHELL = [
   "count-measure/data.js?v=2",
   "context-bot/index.html",
   "context-bot/style.css?v=7",
-  "context-bot/app.js?v=8",
+  "context-bot/app.js?v=9",
   "context-bot/data.js?v=1",
 ];
 
@@ -48,6 +48,19 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   // fonts etc: network only
+
+  if (req.mode === "navigate") {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+        }
+        return res;
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match("./index.html")))
+    );
+    return;
+  }
 
   e.respondWith(
     caches.match(req).then((hit) => {

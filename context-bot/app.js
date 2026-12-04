@@ -879,11 +879,14 @@
     return esc(String(marked).replace(/\s+/g, ' ').trim()).replace(/\[\[\[(.+?)\]\]\]/g, '<mark>$1</mark>');
   }
 
-  /* context after the word: "fixed" always; "smart" only when the word's caption does not end a sentence
-     (YouGlish cuts its captions by time, so the sentence often goes on in the next one) */
-  function needsPost(text) {
-    return S.ctxPost > 0 && (S.ctxMode === 'fixed' || (S.ctxMode === 'smart' && !endsSentence(text)));
-  }
+/* context after the word. Smart and Fixed both always play on: the word's own caption says nothing about
+   where the sentence ends — YouGlish cuts its captions by time, and the speech-to-text behind them puts a
+   full stop wherever it breaks a line (seen live: a word that is the last of its caption, full stop, and
+   the sentence goes on in the next line). So the line after the word always plays, and a later line that
+   really ends the sentence ends the play-on (onCaptionChange). "Off" plays the captions as they come. */
+function needsPost() {
+  return S.ctxPost > 0 && S.ctxMode !== 'off';
+}
 
   /* ── YouGlish events ────────────────────────────────────────── */
 
@@ -1152,7 +1155,7 @@
       B.queryCapId = ev.id;
       B.deferredFinish = false;
       if (!B.posDone) {                 // once per clip: decide what comes after the word
-        B.needPost = needsPost(text);
+        B.needPost = needsPost();
         B.posDone = true;
         renderTrack();
       }
@@ -1263,7 +1266,7 @@
          when you paused has started by itself: a pause order cannot reach a video that is not loaded yet.
          That one is stopped, and waits for your Play. */
       if (B.pausedAt && !B.running && YGW) {
-        if (!B.held && B.pauseSeenAt > B.pausedAt) {
+        if (!B.held && B.pauseSeenAt >= B.pausedAt) {   // the player's own report may land in the same instant as your press
           B.pausedAt = 0;
         } else {
           B.held = true;

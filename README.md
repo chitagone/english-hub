@@ -67,10 +67,12 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   restart the word. The clock stops when you pause, a video that will not
   play is skipped, and a word is given up when YouGlish has no video for it
   or three videos in a row will not play — the summary lists every word that
-  was not heard in full and why. **Leaving the page pauses the session**
-  (another tab, another app): nothing sounds on behind it, the clock and the
-  bot stop, a clip that starts meanwhile is stopped at once, and when you
-  come back the page says so and waits for Play.
+  was not heard in full and why. **Leaving the page is not a pause**: the
+  session goes on playing in another tab or app (you listen while doing other
+  things), and closing the tab is what stops it. Your own Pause holds even in
+  the middle of a clip change — a clip that was still loading when you paused
+  is stopped and waits for your Play — and the clock starts only when the
+  player really reports that it plays.
 - **How many** — one session takes **10 / 20 / 50 / All** of the book's words
   (your own always all play), so "All matching words" does not turn into a
   five-hour sitting by accident. When words are left out, the page says so:
@@ -82,15 +84,19 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   it has no follow-up. With **Smart** (the default) the bot asks YouGlish —
   before each clip is loaded — to open every clip **4 s earlier** (YouGlish's
   own "start delayed" setting, so the clip simply begins on the line before
-  the word and plays straight through; nothing is played twice or jumped),
-  and after the word it **plays on until the sentence ends** (YouGlish cuts
-  its captions by time), at most 4 s; nothing is added when the word's line
-  already ends a sentence. **Fixed** always plays the full time after the
-  word, **Off** plays the captions as they come; both numbers are yours
-  (0–15 s). On the player line you see what the current clip does.
+  the word and plays straight through; nothing is played twice or jumped).
+  After the word the bot **plays on until the sentence ends** — up to 8 s by
+  default (yours: 0–20 s), and never cutting inside a line: when the time is
+  up, the line being spoken plays out first. The line after your word always
+  plays, even when your word is the last of its caption and that caption ends
+  with a full stop — YouGlish cuts its captions by time, and the speech-to-text
+  behind them puts a full stop wherever it breaks a line, so that is often not
+  the end of the sentence (seen live). "U.S.", "e.g." or "15." at the end of a
+  line are not the end either. **Fixed** always plays the full time after the
+  word, **Off** plays the captions as they come. On the player line you see
+  what the current clip does.
 - **Show your line first** (on by default; it covers the player) — YouGlish
-  changes its
-  caption only when a line begins, and it shows the word's own line from the
+  changes its caption only when a line begins, and it shows the word's own line from the
   moment a clip is loaded. So while a clip that opened earlier is still on the
   line *before* that, its caption is one line ahead of the sound: measured
   live, the first 1.3–1.8 s of a 4 s lead-in, 0.5–1.1 s after Back, and the
@@ -101,7 +107,11 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   “Word highlight” colour — until the caption is right again:
   YouGlish's first live caption says when (plus a moment for its caption area
   to follow), and where it reports nothing a timer does (the lead-in length,
-  3.5 s for a seek). Switch it off to see the player exactly as it is.
+  3.5 s for a seek). **And never longer than you want after the video has
+  started**: 1.5 s by default — your choice of 1 s, 1.5 s, 2 s or "until the
+  caption is right" — because YouGlish's caption is usually right again within
+  1.3–1.8 s, and waiting longer hides a video that is already playing.
+  Switch it off to see the player exactly as it is.
 - **Player — YouGlish's settings** — YouGlish's own settings page cannot
   reach a player embedded in another site, so its switches are here, done
   the way the embedded player allows: **Auto play** (OFF: every clip loads
@@ -115,11 +125,13 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   caption text colour, word-highlight colour, caption size, video quality
   (a lower one loads faster), and the backward duration that the Back/Forward
   buttons and Ctrl+Shift+←/→ use. **Skip a video that takes more than N s to
-  load** (default 3 s, 0 = never): each further slow video in a row gets a
-  little more time (3 → 6 → 9 → 12 s) so a slow connection is not skipped
-  through forever; before anything has played in a session the bot stops
-  skipping after two and asks you to press Play (the browser may be refusing
-  to autoplay).
+  load** (default 5 s, 0 = never): each further slow video in a row gets a
+  little more time (5 → 10 → 15 → 20 s) so a slow connection is not skipped
+  through forever. Before anything has played in a session the first clip gets
+  5 s at the least and is not skipped — the browser may be refusing to
+  autoplay (phones, iPad): the clock stops and a **Tap here to play** button
+  under the video asks for a real tap, and with Auto play on the bot also
+  nudges the player a few times by itself.
   Words heard in full are remembered per word ("heard 3×") and per day;
   minutes, words and active days sync into the Hub. Data is generated by
   `build_context_bot.py`; the bot is checked by `node _test_context_bot.js`.

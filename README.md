@@ -92,6 +92,18 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   The phrasal verb list's own slips (past-tense headwords, "Note:" in place
   of a definition) are set right in `build_context_bot.py`, never in the
   source file. Hover a row in the picker for a verb's forms.
+- **The common irregular verbs** — a deck of the book *Common Irregular
+  Verbs V1·V2·V3* (IRR): the 200 rows of the list, one entry per verb —
+  its **V2 · V3 as the meaning** (*"went · gone"*, *"was / were · been"*)
+  and its group as the topic. "bid", the one verb the book lists in two
+  senses, is one entry with both sets of forms, so the deck holds 199
+  verbs. The list has no usage category: its four groups stand in — the
+  essential and the common verbs are Active (100), the additional ones
+  Passive (50), the less common ones Recognition (49). The same forms
+  fill the gaps of `CB.irr` — 61 verbs the bigger V1·V2·V3 book does not
+  list, from *bear* and *light* to *spring*, *undo* and *unlearn* — so
+  **sprang**, **undid** or **rewrote** typed in the search (or among your
+  own words) finds its verb just as **went** finds **go**.
 - **Context around the word** — YouGlish starts every clip at the word's own
   caption, so a word that opens its caption has no lead-in and one that closes
   it has no follow-up. With **Smart** (the default) the bot asks YouGlish —

@@ -1,7 +1,8 @@
 /* ════════════════════════════════════════════════════════════════
    ContextBot 🎧 — hear Master Vocab words inside real YouTube clips
    data:   window.CB (built by build_context_bot.py from Master Vocab, the
-           400 Phrasal Verbs and the V1·V2·V3 verb book)
+           400 Phrasal Verbs, the 200 Common Irregular Verbs and the
+           V1·V2·V3 verb book)
    player: the YouGlish widget API — https://youglish.com/public/emb/widget.js
            (YouGlish blocks a plain <iframe> of its /pronounce pages, the
            widget is the supported way to embed and drive it.)
@@ -28,7 +29,7 @@
   const SET_KEY = 'contextBot.set.v1';
   const THEME_KEY = 'writeRight.theme';          // shared with the hub
 
-  const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'EXTRA', 'PV'].filter((k) => CB.words[k]);   // PV: the phrasal verbs
+  const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'EXTRA', 'PV', 'IRR'].filter((k) => CB.words[k]);   // PV: the phrasal verbs · IRR: the common irregular verbs
   const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const CAT = {
     A: { name: 'Active', hint: 'use it — learn it fully and use it this week' },
@@ -205,8 +206,8 @@
      A verb is found in all the forms it takes in real English: wake up · wakes up · waking up ·
      woke up · woken up — and a single verb just the same: go · goes · going · went · gone. The
      regular forms are made here; the irregular past and participle come from CB.irr (V1 -> [V2, V3],
-     built from the V1·V2·V3 verb book: wake -> woke / waked · waked / woken). A phrasal verb is
-     conjugated in its first word. */
+     built from the V1·V2·V3 verb book and the 200 common irregular verbs: wake -> woke / waked ·
+     waked / woken, spring -> sprang · sprung). A phrasal verb is conjugated in its first word. */
   const IRR = CB.irr || {};
   /* what is typed or written, as one spelling: small letters, one space between words, no hyphen
      ("Well-Being", "over-come" and "overcome" are the same word) */

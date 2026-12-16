@@ -1,6 +1,6 @@
 /* English Hub service worker — offline app shell.
    Bump CACHE_VERSION whenever app files change to force a refresh. */
-const CACHE_VERSION = "hub-v50";
+const CACHE_VERSION = "hub-v51";
 const APP_SHELL = [
   "./",
   "index.html",
@@ -23,8 +23,8 @@ const APP_SHELL = [
   "count-measure/data.js?v=2",
   "context-bot/index.html",
   "context-bot/style.css?v=7",
-  "context-bot/app.js?v=12",
-  "context-bot/data.js?v=1",
+  "context-bot/app.js?v=13",
+  "context-bot/data.js?v=2",
 ];
 
 self.addEventListener("install", (e) => {

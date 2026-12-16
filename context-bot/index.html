@@ -84,11 +84,13 @@
       </div>
       <div class="picked-chips" id="own-chips"></div>
       <p class="ctx-note">Type a word or a phrase and press Enter. They are played first, in every session — and they
-        are all that plays when no level is chosen below.</p>
+        are all that plays when no level is chosen below. A verb counts in any form you type it —
+        <b>woke up</b>, <b>waking up</b> and <b>wake me up</b> are all <b>wake up</b>, <b>went</b> is <b>go</b>: the
+        meaning and the time come from the book, and the clips play the words exactly as you typed them.</p>
     </div>
 
     <div class="sub-label">
-      <span class="mini-lab">From the book — Master Vocab</span>
+      <span class="mini-lab">From the book — Master Vocab &amp; the 400 Phrasal Verbs</span>
       <span class="sub-note">Optional: switch every level off to play only your own words.</span>
     </div>
     <div class="shelf" id="decks"></div>
@@ -113,7 +115,8 @@
       <div id="picker-pick" hidden>
         <div class="pick-tools">
           <input id="pick-search" class="pick-search" type="search" autocomplete="off" autocapitalize="none"
-            autocorrect="off" spellcheck="false" placeholder="Search a word or a meaning…" aria-label="Search words">
+            autocorrect="off" spellcheck="false" placeholder="Search a word, a meaning or any form — woke up finds wake up"
+            aria-label="Search words">
           <label class="pick-toggle"><input type="checkbox" id="pick-unheard"> Only words I haven't heard</label>
         </div>
         <div class="pick-list" id="pick-list"></div>
@@ -505,9 +508,9 @@
     </div>
   </section>
 
-  <script src="data.js?v=1"></script>
-  <script src="app.js?v=12"></script>
-  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js?v=hub-v50").catch(() => { }));</script>
+  <script src="data.js?v=2"></script>
+  <script src="app.js?v=13"></script>
+  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js?v=hub-v51").catch(() => { }));</script>
 </body>
 
 </html>

@@ -79,6 +79,19 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   under the estimate on the home screen ("Only 20 of 97 matching words play
   — “How many” is set to 20. Tap All to play every one.") and in the
   session's **Up next · 20 of 97 words** header.
+- **Phrasal verbs, and every form of a verb** — beside the Master Vocab
+  levels there is a deck of **375 phrasal verbs** (PV), built from *400
+  Phrasal Verbs by Category*; its "Very common" ones count as Active and its
+  "Common" ones as Passive. A verb is found in every form it takes, in the
+  search and among your own words: **woke up**, **waking up**, **woken up**
+  and **wake me up** all find **wake up**; **turn it off** finds **turn off**;
+  **went** finds **go**. The regular forms are made in the app, the irregular
+  ones come from the V1·V2·V3 verb book (`CB.irr`). A typed form takes the
+  book verb's meaning, level and category, and is remembered as heard under
+  it — and it is played exactly as typed (YouGlish is asked for "woke up").
+  The phrasal verb list's own slips (past-tense headwords, "Note:" in place
+  of a definition) are set right in `build_context_bot.py`, never in the
+  source file. Hover a row in the picker for a verb's forms.
 - **Context around the word** — YouGlish starts every clip at the word's own
   caption, so a word that opens its caption has no lead-in and one that closes
   it has no follow-up. With **Smart** (the default) the bot asks YouGlish —

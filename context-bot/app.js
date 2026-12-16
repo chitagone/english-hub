@@ -1,6 +1,7 @@
 /* ════════════════════════════════════════════════════════════════
    ContextBot 🎧 — hear Master Vocab words inside real YouTube clips
-   data:   window.CB (built by build_context_bot.py from Master Vocab)
+   data:   window.CB (built by build_context_bot.py from Master Vocab, the
+           400 Phrasal Verbs and the V1·V2·V3 verb book)
    player: the YouGlish widget API — https://youglish.com/public/emb/widget.js
            (YouGlish blocks a plain <iframe> of its /pronounce pages, the
            widget is the supported way to embed and drive it.)
@@ -10,6 +11,10 @@
    next word when the word's time is over. The time comes from the word's
    usage category in Master Vocab (Active 10 · Passive 5 · Recognition 3
    minutes) or is one number for every word.
+
+   A verb is found in every form it takes — "woke up", "waking up" and
+   "wake me up" all find "wake up" — in the search and among your own
+   words (see "every form of a verb" below).
    ════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -23,7 +28,7 @@
   const SET_KEY = 'contextBot.set.v1';
   const THEME_KEY = 'writeRight.theme';          // shared with the hub
 
-  const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'EXTRA'].filter((k) => CB.words[k]);
+  const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'EXTRA', 'PV'].filter((k) => CB.words[k]);   // PV: the phrasal verbs
   const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
   const CAT = {
     A: { name: 'Active', hint: 'use it — learn it fully and use it this week' },
@@ -182,8 +187,12 @@
     save(STATS_KEY, stats);
   }
 
+  /* under which key a word is counted as heard: "LEVEL|word" — the book's verb even when you typed
+     one of its forms ("woke up" counts for "wake up") — or "?|word" for a word of your own */
+  const heardKey = (w) => w.hk || `${w.custom ? '?' : w.lvl}|${w.t}`;
+
   function markHeard(w) {
-    const key = `${w.custom ? '?' : w.lvl}|${w.t}`;
+    const key = heardKey(w);
     const h = heard[key] || { n: 0, last: '' };
     h.n += 1;
     h.last = todayStr();
@@ -192,18 +201,79 @@
     save(HEARD_KEY, heard);
   }
 
+  /* ── every form of a verb ─────────────────────────────────────
+     A verb is found in all the forms it takes in real English: wake up · wakes up · waking up ·
+     woke up · woken up — and a single verb just the same: go · goes · going · went · gone. The
+     regular forms are made here; the irregular past and participle come from CB.irr (V1 -> [V2, V3],
+     built from the V1·V2·V3 verb book: wake -> woke / waked · waked / woken). A phrasal verb is
+     conjugated in its first word. */
+  const IRR = CB.irr || {};
+  /* what is typed or written, as one spelling: small letters, one space between words, no hyphen
+     ("Well-Being", "over-come" and "overcome" are the same word) */
+  const norm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ').replace(/-/g, '');
+  /* one vowel, one consonant at the end, as in stop · plan · begin: the consonant may double
+     (stopped, planned, beginning). Where English doubles only under stress (travelled, visited),
+     both spellings are made — a form nobody types does no harm */
+  const MAY_DOUBLE = /[aeiou][bcdfghjklmnpqrstvz]$/;
+  const NO_DOUBLE = /[aeiou][aeiou][bcdfghjklmnpqrstvz]$/;
+  function regularForms(v) {
+    const s = /(s|x|z|ch|sh|o)$/.test(v) ? v + 'es' : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + 'ies' : v + 's';
+    const dbl = MAY_DOUBLE.test(v) && !NO_DOUBLE.test(v);
+    let ing, ed;
+    if (/ie$/.test(v)) ing = [v.slice(0, -2) + 'ying'];              // die → dying
+    else if (/[^aeiou]e$/.test(v)) ing = [v.slice(0, -1) + 'ing'];   // make → making
+    else if (/c$/.test(v)) ing = [v + 'king'];                       // panic → panicking
+    else { ing = [v + 'ing']; if (dbl) ing.push(v + v.slice(-1) + 'ing'); }
+    if (/e$/.test(v)) ed = [v + 'd'];
+    else if (/[^aeiou]y$/.test(v)) ed = [v.slice(0, -1) + 'ied'];
+    else if (/c$/.test(v)) ed = [v + 'ked'];
+    else { ed = [v + 'ed']; if (dbl) ed.push(v + v.slice(-1) + 'ed'); }
+    return { s: v === 'have' ? 'has' : s, ing, ed };
+  }
+  /* every form of one verb, its base form first. The verb book gives alternatives as "woke / waked",
+     and marks a changed prefix with a hyphen or a space ("over-came", "under went"): one spelling of
+     each form is kept */
+  function verbForms(v) {
+    if (v === 'be') return ['be', 'am', 'is', 'are', 'was', 'were', 'been', 'being'];
+    const r = regularForms(v);
+    const past = IRR[v] ? IRR[v].flatMap((x) => String(x).split('/').map((y) => y.trim().replace(/\s+/g, ''))) : r.ed;
+    const seen = new Set();
+    return [v, r.s, ...r.ing, ...past].filter((f) => { const k = norm(f); return !seen.has(k) && seen.add(k); });
+  }
+  /* the forms of a book entry: a verb's, or a phrasal verb's (conjugated in its first word) —
+     nothing for a word that is not a verb (an adverb is not one) */
+  function formsOf(w) {
+    const isVerb = (w.p || '').split('·').some((x) => { x = x.trim(); return /(^|\s)verb$/.test(x) && !/modal/.test(x); });
+    if (!isVerb) return [];
+    const T = norm(w.t).split(' ');
+    return verbForms(T[0]).map((f) => (T.length > 1 ? `${f} ${T.slice(1).join(' ')}` : f));
+  }
+  /* what a learner types around a separable phrasal verb: "turn it off", "wake me up", "pick
+     someone up" — the object in the middle is not part of the verb. It is dropped after the first
+     word, on both sides: in what is typed and in the book's own verbs ("hit it off") */
+  const OBJECT = new Set(['me', 'you', 'him', 'her', 'it', 'us', 'them', 'someone', 'somebody', 'something',
+    'anyone', 'anybody', 'anything', 'everyone', 'everybody', 'everything',
+    'myself', 'yourself', 'himself', 'herself', 'itself', 'ourselves', 'yourselves', 'themselves']);
+  function canon(s) {
+    const T = norm(s).split(' ').filter(Boolean);
+    return T.length > 1 ? [T[0], ...T.slice(1).filter((x) => !OBJECT.has(x))].join(' ') : T.join(' ');
+  }
+
   /* ── word pools ────────────────────────────────────────────── */
 
-  const POOL = {}, BY_KEY = {}, WORD_KEYS = {};
+  const POOL = {}, BY_KEY = {}, WORD_KEYS = {}, FORM_KEYS = {};
   for (const lvl of LEVELS) {
-    POOL[lvl] = (CB.words[lvl] || []).map((w) => ({ ...w, lvl }));
+    POOL[lvl] = (CB.words[lvl] || []).map((w) => {
+      const forms = formsOf(w);                 // wake up · wakes up · waking up · woke up · woken up
+      return { ...w, lvl, n: norm(w.t), gn: norm(w.g), forms, f: [...new Set([w.t, ...forms].map(canon))] };   // f: what a search may find
+    });
     for (const w of POOL[lvl]) {
       const k = `${lvl}|${w.t}`;
       BY_KEY[k] = w;
-      (WORD_KEYS[w.t.toLowerCase()] = WORD_KEYS[w.t.toLowerCase()] || []).push(k);
+      (WORD_KEYS[w.n] = WORD_KEYS[w.n] || []).push(k);
+      for (const f of w.f) (FORM_KEYS[f] = FORM_KEYS[f] || []).push(k);
     }
   }
-  const heardKey = (w) => `${w.custom ? '?' : w.lvl}|${w.t}`;
 
   function levelPool() {
     const out = [];
@@ -216,9 +286,10 @@
   }
   function fullPool() { return letterPool().filter((w) => S.cats.has(w.c)); }
 
-  /* a typed word -> its key in the book (inside the chosen levels when possible) */
+  /* a typed word -> its key in the book (inside the chosen levels when possible). A form of a book
+     verb counts as that verb: "woke up", "waking up" and "wake me up" find "wake up", "went" finds "go" */
   function findKey(word) {
-    const keys = WORD_KEYS[word.toLowerCase()];
+    const keys = WORD_KEYS[norm(word)] || FORM_KEYS[canon(word)];
     if (!keys) return null;
     return keys.find((k) => S.levels.has(k.slice(0, k.indexOf('|')))) || keys[0];
   }
@@ -234,12 +305,15 @@
   }
 
   /* your own words and phrases, as queue items. One that is in the book keeps its level, meaning and
-     category (so it gets that category's time); anything else is a word of your own. */
+     category (so it gets that category's time); anything else is a word of your own. One typed in
+     another form of a book verb ("woke up" for "wake up") takes that verb's meaning, level and
+     category, is counted as heard under it — and is played exactly as typed: YouGlish is asked for
+     "woke up", so the clips say "woke up". */
   function ownItems() {
     return S.own.map((t) => {
       const k = findKey(t);
       const w = k ? BY_KEY[k] : null;
-      return w ? { ...w, t, own: true } : { t, g: '', p: '', i: '', c: '', lvl: '', own: true, custom: true };
+      return w ? { ...w, base: w.t, t, own: true, hk: k } : { t, g: '', p: '', i: '', c: '', lvl: '', own: true, custom: true };
     });
   }
 
@@ -305,7 +379,7 @@
       return `<button class="deck" data-lvl="${k}" aria-pressed="${S.levels.has(k)}">
       <div class="dk-lvl">${k}</div>
       <div class="dk-name">${esc(c.name)}</div>
-      <div class="dk-meta"><b>${Number(c.words).toLocaleString()}</b> words</div>
+      <div class="dk-meta"><b>${Number(c.words).toLocaleString()}</b> ${esc(c.unit || 'words')}</div>
     </button>`;
     }).join('');
   }
@@ -359,16 +433,24 @@
   }
 
   function renderPickList() {
-    const q = ($('#pick-search').value || '').trim().toLowerCase();
-    let list = fullPool();
-    if (q) list = list.filter((w) => w.t.toLowerCase().includes(q) || (w.g || '').toLowerCase().includes(q));
-    if (S.unheardOnly) list = list.filter((w) => !heard[heardKey(w)]);
-    list.sort((a, b) => a.t.localeCompare(b.t));
-    const shown = list.slice(0, PICK_MAX);
+    const q = norm($('#pick-search').value);
+    const qc = q.length >= 3 ? canon(q) : '';
+    /* the word or its meaning — or any form of it: "woke up", "waking up" and "wake me up" all find
+       "wake up", "went" finds "go". A form is looked for from three letters on (every verb has a form
+       with an "s" in it). In this order: the word itself · the verb a typed form belongs to ("went"
+       before "twenty") · what the word's text matches · what its meaning matches · what only part of
+       a form matches */
+    const rank = (w) => (!q ? 0 : w.n === q ? 0 : qc && w.f.includes(qc) ? 1 : w.n.includes(q) ? 2 : w.gn.includes(q) ? 3 : qc && w.f.some((f) => f.includes(qc)) ? 4 : -1);
+    let list = fullPool().map((w) => ({ w, r: rank(w) })).filter((x) => x.r >= 0);
+    if (S.unheardOnly) list = list.filter((x) => !heard[heardKey(x.w)]);
+    list.sort((a, b) => a.r - b.r || a.w.t.localeCompare(b.w.t));
+    const shown = list.slice(0, PICK_MAX).map((x) => x.w);
     $('#pick-list').innerHTML = shown.map((w) => {
       const k = `${w.lvl}|${w.t}`;
-      const h = heard[k];
-      return `<label class="pick-row"><input type="checkbox" data-k="${esc(k)}"${S.picked.has(k) ? ' checked' : ''}>
+      const h = heard[heardKey(w)];
+      /* the whole meaning (the row shows one cut-off line), the topic of a phrasal verb, and a verb's forms */
+      const about = [w.topic, w.g, w.forms.length > 1 ? `Forms: ${w.forms.join(' · ')}` : ''].filter(Boolean).join(' — ');
+      return `<label class="pick-row" title="${esc(about)}"><input type="checkbox" data-k="${esc(k)}"${S.picked.has(k) ? ' checked' : ''}>
       <b>${esc(w.t)}</b><span class="pr-g">${esc(w.g)}</span>
       <span class="tag ${w.c.toLowerCase()}">${CAT[w.c].name}</span>${h ? `<span class="pr-heard">heard ${h.n}×</span>` : ''}</label>`;
     }).join('') || `<p class="pick-empty">${S.levels.size ? 'No words match. Type another word, or choose another level, letter or category.' : 'No level chosen — there are no book words to tick. Your own words above are all that plays.'}</p>`;
@@ -392,7 +474,9 @@
     $('#btn-own-clear').hidden = !n;
     $('#own-chips').innerHTML = S.own.map((t) => {
       const k = findKey(t);
-      return `<button class="pk-chip own${k ? '' : ' custom'}" data-own="${esc(t)}" title="${k ? 'In the book: ' + esc(BY_KEY[k].lvl) + ' · ' + esc(CAT[BY_KEY[k].c].name) + ' — click to remove' : 'Your own word — click to remove'}">${esc(t)} ×</button>`;
+      /* typed in another form of a book verb ("woke up" for "wake up"): say which verb the book has */
+      const base = k && norm(BY_KEY[k].t) !== norm(t) ? ` — the book has it as “${esc(BY_KEY[k].t)}”` : '';
+      return `<button class="pk-chip own${k ? '' : ' custom'}" data-own="${esc(t)}" title="${k ? 'In the book: ' + esc(BY_KEY[k].lvl) + ' · ' + esc(CAT[BY_KEY[k].c].name) + base + ' — click to remove' : 'Your own word — click to remove'}">${esc(t)} ×</button>`;
     }).join('');
   }
 
@@ -1556,7 +1640,8 @@ function needsPost() {
       (w.lvl ? `<span class="wc-lvl">${esc(w.lvl)}</span>` : '<span class="tag u">my word</span>') +
       (w.c ? `<span class="tag ${w.c.toLowerCase()}" title="${esc(CAT[w.c].hint)}">${CAT[w.c].name} · ${w.min} min</span>` : `<span class="tag u">${w.min} min</span>`);
     $('#wc-word').textContent = w.t;
-    $('#wc-ipa').textContent = [w.i, w.p].filter(Boolean).join(' · ');
+    /* typed in another form of a book verb ("woke up" for "wake up"): the verb the book has is named */
+    $('#wc-ipa').textContent = [w.i, w.p, w.base && norm(w.base) !== norm(w.t) ? `base form: ${w.base}` : ''].filter(Boolean).join(' · ');
     $('#wc-gloss').textContent = w.custom
       ? (/\s/.test(w.t) ? 'A phrase from your own list — listen for it as a whole in the clips.' : 'A word from your own list — listen for it in the clips.')
       : (w.g || '');

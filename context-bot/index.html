@@ -20,7 +20,7 @@
       href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet">
   </noscript>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 
 <body>
@@ -104,13 +104,16 @@
         <span class="letters-count" id="letters-count"></span>
       </div>
       <div class="letters" id="letters"></div>
-      <div class="cats" id="cats"></div>
     </div>
 
     <div class="picker" id="picker">
       <div class="chips" id="src-chips">
         <button class="chip-ch" data-src="all" aria-pressed="true">All matching words</button>
         <button class="chip-ch" data-src="pick" aria-pressed="false">Pick words</button>
+      </div>
+      <div class="cat-row">
+        <span class="mini-lab">Category</span>
+        <div class="cats" id="cats" role="group" aria-label="Categories of the book's words — switch any on or off"></div>
       </div>
       <p class="picker-note" id="picker-all"></p>
 
@@ -511,8 +514,8 @@
   </section>
 
   <script src="data.js?v=3"></script>
-  <script src="app.js?v=14"></script>
-  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js?v=hub-v52").catch(() => { }));</script>
+  <script src="app.js?v=15"></script>
+  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("../sw.js?v=hub-v53").catch(() => { }));</script>
 </body>
 
 </html>

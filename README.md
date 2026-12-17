@@ -53,9 +53,11 @@ English books (Master Vocab · 12-English-Tenses Situation Guide).
   they are all that plays when no level is chosen, because levels are optional
   (switch every one off). A word the book has keeps its level, meaning and
   category time, and a phrase is heard as a whole. Under it, the book: pick a
-  **level** (any number — or none), **letters A–Z**, the **category** (Active /
-  Passive / Recognition) or the **exact words** (tick them in a searchable
-  list). Then set the **time for each word**: from the book's category —
+  **level** (any number — or none) and **letters A–Z**; in the picker, the
+  **category switches** (**Active · Passive · Recognition** — any number on, at
+  least one, each counting its words) filter both "All matching words" and
+  the **exact words** (tick them in a searchable list). Then set the **time
+  for each word**: from the book's category —
   **Active 10 min · Passive 5 min · Recognition 3 min**, every number editable
   — or one time for every word. Press start and the bot plays:
   for each word it loads YouGlish, the clips play one after another (or replay

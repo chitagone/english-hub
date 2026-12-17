@@ -206,7 +206,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .deck[aria-pressed="true"] .dk-lvl { color: var(--ac-deep); }
 
-/* ── letters + categories ───────────────────────────────────── */
+/* ── letters ─────────────────────────────────────────────────── */
 
 .letters-wrap {
   margin-top: 12px;
@@ -245,11 +245,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .lt-all[aria-pressed="true"] { color: #fff; }
 .dark .lt-all[aria-pressed="true"] { color: #0E1217; }
 
+/* the categories: switches inside the picker — Active · Passive · Recognition, any number on.
+   On: in the category's colour. Off: outlined and muted, so that the state is plain at a glance. */
+.cat-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  margin-top: 12px;
+}
 .cats {
   display: flex; flex-wrap: wrap; gap: 7px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1.5px dashed var(--line);
 }
 .cat {
   display: inline-flex; align-items: center; gap: 8px;
@@ -258,17 +261,21 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   border-radius: 999px;
   padding: 6px 13px 6px 9px;
   font-weight: 800; font-size: 13px;
-  transition: opacity .15s, border-color .15s, background .15s;
+  color: var(--ink);
+  transition: transform .12s, border-color .15s, background .15s, color .15s;
 }
+.cat:active { transform: scale(.96); }
 .cat .dot { width: 11px; height: 11px; }
 .cat small { font-weight: 700; font-size: 11.5px; color: var(--mut); }
 .cat[data-cat="a"] { --c: var(--cat-a); --cs: var(--cat-a-soft); }
 .cat[data-cat="p"] { --c: var(--cat-p); --cs: var(--cat-p-soft); }
 .cat[data-cat="r"] { --c: var(--cat-r); --cs: var(--cat-r-soft); }
 .cat .dot { background: var(--c); }
-.cat[aria-pressed="false"] { opacity: .5; }
-.cat[aria-pressed="false"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
-.cat[aria-pressed="true"] { background: var(--cs); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.cat[aria-pressed="false"] {
+  background: transparent; border-style: dashed; color: var(--mut);
+}
+.cat[aria-pressed="false"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--c); opacity: .6; }
+.cat[aria-pressed="true"] { background: var(--cs); border-color: color-mix(in srgb, var(--c) 55%, transparent); }
 
 .dot {
   flex: none;

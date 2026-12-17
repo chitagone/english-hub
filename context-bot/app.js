@@ -396,7 +396,6 @@
     $('#letters-note').hidden = !none;
     $('#letters-head').hidden = none;
     $('#letters').hidden = none;
-    $('#cats').hidden = none;
     $('#letters').innerHTML =
       `<button class="lt lt-all" data-lt="*" aria-pressed="${!S.letters.size}">ALL</button>` +
       AZ.filter((L) => counts[L]).map((L) =>
@@ -404,7 +403,12 @@
     const n = letterPool().length;
     const sel = S.letters.size ? [...S.letters].sort().join(', ') : 'ALL';
     $('#letters-count').textContent = `${n.toLocaleString()} words · ${sel}`;
+  }
 
+  /* the categories of the book's words — switches inside the picker: Active · Passive · Recognition,
+     any number on (at least one). They filter what the picker shows, in both of its modes; each switch
+     counts the words of its category among the chosen levels and letters */
+  function renderCats() {
     const cc = { A: 0, P: 0, R: 0 };
     for (const w of letterPool()) if (cc[w.c] != null) cc[w.c] += 1;
     $('#cats').innerHTML = Object.keys(CAT).map((c) =>
@@ -416,6 +420,7 @@
     const pick = S.src === 'pick';
     $('#picker').hidden = !S.levels.size;                      // no level: there are no book words to pick from
     $$('#src-chips .chip-ch').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === S.src)));
+    renderCats();
     $('#picker-pick').hidden = !pick;
     $('#picker-all').hidden = pick;
     if (!pick) {
@@ -425,7 +430,7 @@
         ? ''                                                     // the note under the level cards already says it
         : n
           ? `<b>${n.toLocaleString()}</b> words match — the bot plays <b>${take.toLocaleString()}</b> of them${S.shuffle ? ' in a shuffled order' : ''}.`
-          : 'No words match. Choose a level, letters or categories above.';
+          : 'No words match. Choose a level or letters above, or switch a category on.';
     } else {
       renderPickList();
     }

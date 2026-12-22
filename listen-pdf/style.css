@@ -408,7 +408,7 @@ a {
   margin-top: 11px;
   font-family: var(--disp);
   font-weight: 800;
-  font-size: 21px;
+  font-size: 20px;
   line-height: 1.15;
   color: var(--ink);
 }
@@ -573,6 +573,110 @@ a {
   color: var(--mut);
   text-align: right;
 }
+
+.field-label .field-title {
+  font-size: 13.6px;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: left;
+}
+
+.field-note {
+  margin: 8px 0 0;
+  font-size: 11.4px;
+  line-height: 1.42;
+  color: var(--mut);
+  font-weight: 600;
+}
+
+/* voice picker */
+.voice-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.voice-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-2);
+  background: var(--surface-2);
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s, background-color .16s, transform .16s;
+}
+
+.voice-chip:hover {
+  border-color: color-mix(in srgb, var(--orange) 55%, var(--line));
+  transform: translateY(-1px);
+}
+
+.voice-chip.is-on {
+  background: color-mix(in srgb, var(--orange) 10%, var(--surface));
+  border-color: var(--orange);
+}
+
+.v-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--teal-2);
+  font-family: var(--disp);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.voice-chip.is-on .v-avatar {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: var(--on-orange);
+}
+
+.v-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.16;
+}
+
+.v-text b {
+  font-size: 12.8px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.v-text small {
+  font-size: 10.7px;
+  font-weight: 700;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v-status {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+.v-status.ready { color: var(--teal-2); }
+.v-status.preview { color: #9A5B00; }
+.dark .v-status.preview { color: var(--gold); }
 
 .chips {
   display: flex;
@@ -1903,6 +2007,10 @@ body.is-playing .wave-mini i:nth-child(5) { animation-delay: -.45s; }
 
   .field-label span {
     text-align: left;
+  }
+
+  .voice-chips {
+    grid-template-columns: 1fr;
   }
 
   .source-grid {

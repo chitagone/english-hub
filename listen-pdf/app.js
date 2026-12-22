@@ -13,21 +13,27 @@
   const STORE_KEY = 'listenPdf-v1';
   const THEME_KEY = 'writeRight.theme';
   const KINDS = ['word', 'meaning', 'ex1', 'ex2'];
+  const KIND_INDEX = { word: 0, meaning: 1, ex1: 2, ex2: 3 };
   const KIND_LABEL = { word: 'Word', meaning: 'Meaning', ex1: 'Example 1', ex2: 'Example 2' };
   const SPEEDS = [0.75, 1, 1.25, 1.5];
+  const VOICE_IDS = ['male', 'female'];
   const DEFAULT_SETTINGS = {
     segs: ['word', 'meaning', 'ex1', 'ex2'],
+    library: 'all',
     topic: 'all',
     freq: 'all',
     order: 'book',
     repeat: false,
     loop: false,
-    speed: 1
+    speed: 1,
+    voice: 'male'
   };
 
   const S = {
     segs: new Set(DEFAULT_SETTINGS.segs),
+    library: 'all',
     topic: 'all',
+    voice: 'male',
     freq: 'all',
     order: 'book',
     repeat: false,
@@ -185,9 +191,32 @@
     return Math.max(0.6, words / 2.55 + (kind === 'word' ? 0.35 : 0.55));
   }
 
+  function voiceInfo(id) {
+    return (D.voices || []).find((v) => v.id === id) || { id, name: id === 'female' ? 'Female voice' : 'Male voice' };
+  }
+
+  function voiceLabel(id) {
+    return voiceInfo(id).name || (id === 'female' ? 'Female voice' : 'Male voice');
+  }
+
+  function hasAudio(entry, voice, kind) {
+    const mask = entry && entry.a && Number(entry.a[voice] || 0);
+    return ((mask >> KIND_INDEX[kind]) & 1) === 1;
+  }
+
+  function audioPath(entry, kind, voice) {
+    return D.audioBase + (voice || S.voice) + '/' + pad3(entry.id) + '_' + kind + '.mp3';
+  }
+
   function clipSeconds(entry, kind) {
-    const d = entry && entry.durations && Number(entry.durations[kind]);
-    return d && d > 0 ? d : estimateClipSeconds(entry, kind);
+    const arr = entry && entry.d && entry.d[S.voice];
+    const d = arr ? Number(arr[KIND_INDEX[kind]]) : 0;
+    return d > 0 ? d : estimateClipSeconds(entry, kind);
+  }
+
+  function hasAudioFor(voice) {
+    return !!((D.plan && D.plan.audioByVoice && Number(D.plan.audioByVoice[voice])) ||
+      (D.entries || []).some((e) => Number((e.a && e.a[voice]) || 0) > 0));
   }
 
   function baseKinds(entry) {
@@ -212,6 +241,7 @@
   function queueKey() {
     return hashStr(JSON.stringify({
       segs: Array.from(S.segs).sort(),
+      library: S.library,
       topic: S.topic,
       freq: S.freq,
       order: S.order,
@@ -221,10 +251,22 @@
     }));
   }
 
+  function categoryById(id) {
+    return (D.categories || []).find((c) => c.id === id) || null;
+  }
+
+  function countGroup(group) {
+    return D.entries.reduce((n, e) => n + (e.group === group ? 1 : 0), 0);
+  }
+
   function topicName() {
-    if (S.topic === 'all') return 'all topics';
-    const c = D.categories[S.topic];
-    return c ? c.name : 'all topics';
+    if (S.topic !== 'all') {
+      const c = categoryById(S.topic);
+      if (c) return c.name;
+    }
+    if (S.library === 'pv') return '400 Phrasal Verbs';
+    if (S.library === 'vocab') return 'Master Vocab A1–C1';
+    return 'all books';
   }
 
   function showToast(msg) {
@@ -244,32 +286,49 @@
       const valid = s.segs.filter((k) => KINDS.includes(k));
       if (valid.length) S.segs = new Set(valid);
     }
-    if (s.topic === 'all' || (Number.isInteger(s.topic) && s.topic >= 0 && s.topic < D.categories.length)) S.topic = s.topic;
-    if (['all', 'very', 'common'].includes(s.freq)) S.freq = s.freq;
+    if (['all', 'pv', 'vocab'].includes(s.library)) S.library = s.library;
+    else if (s.topic !== undefined) S.library = 'pv'; // migrate old settings: they only knew the phrasal-verb book
+    if (s.freq === 'all' || s.freq === 'very' || s.freq === 'common') S.freq = s.freq;
+    if (VOICE_IDS.includes(s.voice)) S.voice = s.voice;
     if (['book', 'shuffle'].includes(s.order)) S.order = s.order;
     S.repeat = !!s.repeat;
     S.loop = !!s.loop;
     if (typeof s.speed === 'number' && s.speed >= 0.5 && s.speed <= 2) S.speed = s.speed;
+    // Topic is now a category id ("pv:0" or "vocab:A1"); migrate an old numeric topic.
+    let topic = s.topic;
+    if (typeof topic === 'number') topic = 'pv:' + topic;
+    if (topic === undefined) topic = 'all';
+    if (topic === 'all') {
+      S.topic = 'all';
+    } else {
+      const cat = categoryById(topic);
+      if (cat && (S.library === 'all' || cat.group === S.library)) S.topic = topic;
+      else S.topic = 'all';
+    }
+    if (S.library === 'all') S.topic = 'all';
   }
 
   function persistSettings() {
     saved.settings = {
       segs: Array.from(S.segs),
+      library: S.library,
       topic: S.topic,
       freq: S.freq,
       order: S.order,
       repeat: S.repeat,
       loop: S.loop,
-      speed: S.speed
+      speed: S.speed,
+      voice: S.voice
     };
     saveStore();
   }
 
   function rebuildQueue() {
-    const keep = S.topic === 'all' ? 0 : S.topic;
     let list = D.entries.filter((e) => {
-      if (S.topic !== 'all' && e.ci !== keep) return false;
-      if (S.freq !== 'all' && e.freq !== S.freq) return false;
+      if (S.library !== 'all' && e.group !== S.library) return false;
+      if (S.topic !== 'all' && e.cat !== S.topic) return false;
+      // Frequency only exists for phrasal verbs; vocabulary words are never removed by it.
+      if (S.freq !== 'all' && e.group === 'pv' && e.freq !== S.freq) return false;
       return true;
     });
     if (S.order === 'shuffle') {
@@ -305,13 +364,13 @@
       clips += base.length * mult;
       for (const k of base) secs += clipSeconds(e, k) * mult;
     }
-    const wordLabel = q.length + ' word' + (q.length === 1 ? '' : 's');
+    const wordLabel = q.length.toLocaleString('en-US') + ' word' + (q.length === 1 ? '' : 's');
     const clipLabel = clips.toLocaleString('en-US') + ' clip' + (clips === 1 ? '' : 's');
     $('#est-time').textContent = q.length ? fmtDurationLong(secs) : '—';
     $('#est-sub').textContent = q.length ? wordLabel + ' / ' + clipLabel : 'Nothing selected';
     const sum = $('#summary');
     if (!q.length) {
-      sum.textContent = 'No words match this mix — choose All verbs or another topic.';
+      sum.textContent = 'No words match this mix — try All books or another filter.';
     } else {
       sum.innerHTML = '<b>' + esc(wordLabel) + '</b> from ' + esc(topicName()) + ' &nbsp;·&nbsp; ' + esc(clipLabel) +
         ' &nbsp;·&nbsp; about ' + esc(fmtDurationLong(secs));
@@ -319,18 +378,116 @@
     $('#est-sub').setAttribute('aria-label', '');
   }
 
+  function renderLibraryChips() {
+    const wrap = $('#library-chips');
+    const libs = [
+      { id: 'all', label: 'All books', count: D.entries.length },
+      { id: 'pv', label: 'Phrasal Verbs', count: countGroup('pv') },
+      { id: 'vocab', label: 'A1–C1 Words', count: countGroup('vocab') }
+    ];
+    wrap.innerHTML = libs.map((l) => (
+      '<button type="button" class="chip library' + (S.library === l.id ? ' is-on' : '') +
+      '" data-library="' + l.id + '" aria-pressed="' + (S.library === l.id) + '">' +
+      esc(l.label) + '<small>' + l.count.toLocaleString('en-US') + '</small></button>'
+    )).join('');
+
+    // Frequency makes sense only for phrasal verbs.
+    const showFreq = S.library !== 'vocab';
+    $('#freq-field').hidden = !showFreq;
+    $('#freq-title').textContent = S.library === 'all' ? 'Phrasal-verb frequency' : 'Which verbs';
+    $('#freq-sub').textContent = S.library === 'all'
+      ? 'A1–C1 words are always included'
+      : 'start with the ones you need most';
+  }
+
   function renderTopicChips() {
     const wrap = $('#topic-chips');
-    const allCount = D.entries.length;
+    const note = $('#topic-note');
+    const title = $('#topic-title');
+    const hint = $('#topic-hint');
+
+    if (S.library === 'all') {
+      wrap.innerHTML = '';
+      wrap.hidden = true;
+      note.hidden = false;
+      note.textContent = 'All 12 phrasal-verb topics and all five A1–C1 levels are included. Choose Phrasal Verbs or A1–C1 Words above to narrow it down.';
+      title.textContent = 'Topic';
+      hint.textContent = 'everything is included';
+      return;
+    }
+
+    wrap.hidden = false;
+    note.hidden = true;
+    const isVocab = S.library === 'vocab';
+    const cats = D.categories.filter((c) => c.group === S.library);
+    const groupCount = cats.reduce((n, c) => n + c.count, 0);
+    const allLabel = isVocab ? 'All A1–C1 words' : 'All phrasal verbs';
+    title.textContent = isVocab ? 'Level' : 'Topic';
+    hint.textContent = isVocab ? 'pick one level, or all five' : 'pick one corner of the book, or all of it';
     let html = '<button type="button" class="chip topic' + (S.topic === 'all' ? ' is-on' : '') +
       '" data-topic="all" aria-pressed="' + (S.topic === 'all') + '" style="--tc:var(--teal)">' +
-      '<span class="tdot" aria-hidden="true"></span>All topics<small>' + allCount + '</small></button>';
-    html += D.categories.map((c, i) => (
-      '<button type="button" class="chip topic' + (S.topic === i ? ' is-on' : '') +
-      '" data-topic="' + i + '" aria-pressed="' + (S.topic === i) + '" style="--tc:' + c.color + '" title="' + esc(c.name) + '">' +
-      '<span class="tdot" aria-hidden="true"></span>' + esc(c.name) + '<small>' + c.count + '</small></button>'
+      '<span class="tdot" aria-hidden="true"></span>' + allLabel + '<small>' + groupCount.toLocaleString('en-US') + '</small></button>';
+    html += cats.map((c) => (
+      '<button type="button" class="chip topic' + (S.topic === c.id ? ' is-on' : '') +
+      '" data-topic="' + esc(c.id) + '" aria-pressed="' + (S.topic === c.id) + '" style="--tc:' + c.color + '" title="' + esc(c.name) + '">' +
+      '<span class="tdot" aria-hidden="true"></span>' + esc(c.name) + '<small>' + c.count.toLocaleString('en-US') + '</small></button>'
     )).join('');
     wrap.innerHTML = html;
+  }
+
+  function renderVoiceChips() {
+    const plan = D.plan || {};
+    const totalPerVoice = Number(plan.clipsPerVoice || plan.clips || 0);
+    const byVoice = plan.audioByVoice || {};
+    VOICE_IDS.forEach((id) => {
+      const btn = document.querySelector('#voice-chips [data-voice="' + id + '"]');
+      if (!btn) return;
+      const on = S.voice === id;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      const nm = btn.querySelector('.v-text small');
+      if (nm) nm.textContent = voiceLabel(id);
+      const ready = Number(byVoice[id]) || 0;
+      const st = btn.querySelector('.v-status');
+      if (st) {
+        st.classList.remove('ready', 'preview');
+        if (ready <= 0) {
+          st.textContent = 'preview';
+          st.classList.add('preview');
+        } else if (totalPerVoice && ready >= totalPerVoice) {
+          st.textContent = 'ready';
+          st.classList.add('ready');
+        } else {
+          st.textContent = 'partial';
+          st.classList.add('ready');
+        }
+        st.title = ready.toLocaleString('en-US') + ' of ' + totalPerVoice.toLocaleString('en-US') + ' clips generated';
+      }
+    });
+
+    const hasM = Number(byVoice.male) > 0;
+    const hasF = Number(byVoice.female) > 0;
+    const hint = $('#voice-hint');
+    const note = $('#voice-note');
+    if (hint) {
+      hint.textContent = (hasM || hasF)
+        ? 'switch between male and female'
+        : 'male / female preview uses your browser voice';
+    }
+    const completeM = totalPerVoice > 0 && Number(byVoice.male) >= totalPerVoice;
+    const completeF = totalPerVoice > 0 && Number(byVoice.female) >= totalPerVoice;
+    if (note) {
+      if (completeM && completeF) {
+        note.textContent = 'Both studio voices are ready. Switching voice replays the current part in the other voice.';
+      } else if (hasM && hasF) {
+        note.textContent = 'Both voices have some studio clips; anything missing plays as a browser preview in that voice. Switching voice replays the current part.';
+      } else if (hasM || hasF) {
+        const missing = hasM ? 'Female' : 'Male';
+        note.textContent = missing + ' studio clips are not generated yet — that voice plays as a browser preview. Switching voice replays the current part.';
+      } else {
+        note.textContent = 'No SpeechGen studio clips yet. Male and female both preview with your browser voice, and switch instantly.';
+      }
+    }
   }
 
   function syncControls() {
@@ -383,7 +540,9 @@
     persistSettings();
     rebuildQueue();
     syncControls();
+    renderLibraryChips();
     renderTopicChips();
+    renderVoiceChips();
     updateSummary();
     renderStartState();
     renderIdleStage();
@@ -396,27 +555,36 @@
   function renderSource() {
     const p = D.plan || {};
     const ready = Number(p.audioClips) || 0;
-    const total = Number(p.clips) || 0;
+    const total = Number(p.totalClips || p.clips) || 0;
+    const perVoice = Number(p.clipsPerVoice || p.clips) || 0;
+    const byVoice = p.audioByVoice || {};
+    const readyM = Number(byVoice.male) || 0;
+    const readyF = Number(byVoice.female) || 0;
+    const maleName = voiceLabel('male');
+    const femaleName = voiceLabel('female');
+
     $('#src-entries').textContent = Number(p.entries || D.entries.length).toLocaleString('en-US');
     $('#src-clips').textContent = total.toLocaleString('en-US');
-    $('#voice-name').textContent = D.voice || 'SpeechGen voice';
+    $('#voice-name').textContent = 'Male + Female';
+    $('#voice-names-sub').textContent = 'SpeechGen voices';
+
     const badge = $('#audio-badge');
     const note = $('#audio-note');
     badge.classList.remove('ok', 'warn', 'partial');
     if (total > 0 && ready >= total) {
       badge.textContent = 'Studio audio ready';
       badge.classList.add('ok');
-      note.textContent = 'Every word, meaning and example is ready as a SpeechGen MP3. Press start and let the stream run.';
+      note.textContent = 'Both studio voices are ready: ' + maleName + ' (male) and ' + femaleName + ' (female). Every word, meaning and example plays as a SpeechGen MP3.';
     } else if (ready <= 0) {
-      badge.textContent = 'Preview voice';
+      badge.textContent = 'Preview voices';
       badge.classList.add('warn');
-      note.textContent = 'The SpeechGen studio clips are not generated yet, so the player is using your browser voice as a preview. Run generate_listen_pdf_audio.py to fill the studio audio — this page will pick it up automatically.';
+      note.textContent = 'No SpeechGen clips generated yet — male (' + maleName + ') and female (' + femaleName + ') both preview with your browser voice for now. Run generate_listen_pdf_audio.py to create the studio clips; this page picks them up automatically.';
     } else {
       badge.textContent = ready.toLocaleString('en-US') + ' of ' + total.toLocaleString('en-US') + ' clips ready';
       badge.classList.add('partial');
-      note.textContent = 'The studio audio set is still being built. Ready clips play as SpeechGen audio; anything missing falls back to your browser voice.';
+      note.textContent = 'Male: ' + readyM.toLocaleString('en-US') + ' / ' + perVoice.toLocaleString('en-US') + ' (' + maleName + ') · Female: ' +
+        readyF.toLocaleString('en-US') + ' / ' + perVoice.toLocaleString('en-US') + ' (' + femaleName + '). Ready clips play as SpeechGen audio; anything missing falls back to the matching browser voice.';
     }
-    $('#source-card')?.setAttribute('data-ready', String(ready));
   }
 
   function readTheme() {
@@ -463,7 +631,7 @@
   function updateModePill() {
     const pill = $('#mode-pill');
     if (S.clipMode === 'fallback') {
-      pill.textContent = 'Browser voice preview';
+      pill.textContent = 'Browser preview · ' + (S.voice === 'female' ? 'female voice' : 'male voice');
       pill.hidden = false;
     } else {
       pill.hidden = true;
@@ -566,7 +734,7 @@
 
     $('#stage-label').textContent = S.playing ? 'Now playing' : 'Paused';
     $('#stage-count').textContent = 'Word ' + (S.qIndex + 1) + ' of ' + S.queue.length + ' · Step ' + stepNo + ' of ' + steps.length;
-    $('#stage-sub').textContent = cat.name + ' · ' + entry.sub;
+    $('#stage-sub').textContent = cat.name + ' · ' + entry.sub + (entry.ipa ? ' · ' + entry.ipa : '');
     $('#stage-verb').textContent = entry.verb;
     $('#stage-meaning').textContent = entry.meaning;
     $('#stage-ex1').textContent = entry.examples[0] || '';
@@ -620,10 +788,17 @@
     if (!('speechSynthesis' in window)) return null;
     let voices = [];
     try { voices = speechSynthesis.getVoices() || []; } catch (_) { }
-    return voices.find((v) => /^en[-_]/i.test(v.lang) && /Google US English|Aria|Jenny|Guy|Samantha|Natural/i.test(v.name)) ||
-      voices.find((v) => /^en[-_]US/i.test(v.lang)) ||
-      voices.find((v) => /^en/i.test(v.lang)) ||
-      null;
+    if (!voices.length) return null;
+    const en = voices.filter((v) => /^en([-_]|$)/i.test(v.lang || ''));
+    const pool = en.length ? en : voices;
+    const female = /aria|jenny|zira|samantha|victoria|karen|moira|tessa|susan|hazel|eva|linda|female|woman|girl|sonia|michelle|emma|ava|joanna|salli|kendra|kimberly|ivy|sara|nancy|chloe|olivia|allison|serena|kate|libby|maisie|amelie/i;
+    const male = /david|mark|guy|ryan|george|daniel|alex|fred|tom|male|man|boy|matthew|brian|christopher|eric|roger|steffan|william|james|john|paul|richard|thomas|tony|liam|connor|arthur|oliver|charlie|edward|andrew/i;
+    const want = S.voice === 'female' ? female : male;
+    const other = S.voice === 'female' ? male : female;
+    const preferred = pool.find((v) => want.test(v.name || ''));
+    if (preferred) return preferred;
+    const neutral = pool.find((v) => !other.test(v.name || ''));
+    return neutral || pool[0] || null;
   }
 
   function resumeFallbackSpeech(entry, kind, token) {
@@ -671,7 +846,7 @@
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (_) { }
 
     updateStepUI(entry, kind);
-    const hasFile = !!(entry.files && entry.files[kind]);
+    const hasFile = hasAudio(entry, S.voice, kind);
     if (hasFile) {
       S.clipMode = 'audio';
       audio.pause();
@@ -679,7 +854,7 @@
       audio.onerror = null;
       audio.ontimeupdate = null;
       audio.onloadedmetadata = null;
-      audio.src = D.audioBase + pad3(entry.id) + '_' + kind + '.mp3';
+      audio.src = audioPath(entry, kind, S.voice);
       audio.playbackRate = S.speed;
       try { audio.currentTime = 0; } catch (_) { }
       S.currentDuration = clipSeconds(entry, kind);
@@ -812,7 +987,7 @@
   function startSession(opts) {
     opts = opts || {};
     if (!S.queue.length) {
-      showToast('No words match this mix — choose All verbs or another topic.');
+      showToast('No words match this mix - try All books or another filter.');
       return;
     }
     const r = opts.fromBeginning ? null : resumable();
@@ -1018,15 +1193,48 @@
       settingsChanged();
     });
 
-    // topic single select
+    // library select
+    $('#library-chips').addEventListener('click', (ev) => {
+      const b = ev.target.closest('.chip.library');
+      if (!b) return;
+      const next = b.dataset.library;
+      if (!['all', 'pv', 'vocab'].includes(next) || next === S.library) return;
+      S.library = next;
+      S.topic = 'all';
+      settingsChanged();
+    });
+
+    // topic / level single select
     $('#topic-chips').addEventListener('click', (ev) => {
       const b = ev.target.closest('.chip.topic');
       if (!b) return;
-      const v = b.dataset.topic;
-      const next = v === 'all' ? 'all' : Number(v);
+      const next = b.dataset.topic || 'all';
       if (next === S.topic) return;
       S.topic = next;
       settingsChanged();
+    });
+
+    // voice select (male / female studio voice, or browser preview voice)
+    $('#voice-chips').addEventListener('click', (ev) => {
+      const b = ev.target.closest('.voice-chip');
+      if (!b) return;
+      const next = b.dataset.voice;
+      if (!VOICE_IDS.includes(next) || next === S.voice) return;
+      S.voice = next;
+      persistSettings();
+      syncControls();
+      renderVoiceChips();
+      const active = S.started && !S.finished;
+      if (active) {
+        // replay the current part immediately in the new voice
+        clearGap();
+        S.pendingGap = false;
+        S.playing = true;
+        playCurrent();
+      }
+      const studioReady = Number(((D.plan || {}).audioByVoice || {})[next]) || 0;
+      showToast((next === 'female' ? 'Female ' : 'Male ') + (studioReady > 0 ? 'voice · ' : 'preview · ') +
+        voiceLabel(next) + (studioReady > 0 ? '' : ' (browser voice)'));
     });
 
     // frequency single select
@@ -1160,7 +1368,9 @@
     }
     bindEvents();
     setupMediaSession();
+    renderLibraryChips();
     renderTopicChips();
+    renderVoiceChips();
     syncControls();
     rebuildQueue();
     updateSummary();
@@ -1183,6 +1393,7 @@
     prevWord: prevWord,
     replayWord: replayWord,
     finishSession: finishSession,
-    cycleSpeed: cycleSpeed
+    cycleSpeed: cycleSpeed,
+    audioSrc: () => audio.currentSrc || audio.src || ''
   };
 })();

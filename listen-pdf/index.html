@@ -20,7 +20,7 @@
       href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet">
   </noscript>
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 
 <body>
@@ -65,8 +65,8 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Hands-free listening from your book</p>
         <h1 id="page-title">Press play.<br><span>Keep working.</span></h1>
-        <p class="lede">Hear each phrasal verb, what it means, and two real examples — one smooth stream you can leave
-          running while your hands are busy.</p>
+        <p class="lede">Hear each phrasal verb and every A1–C1 word with its meaning and two real examples — one
+          smooth stream you can leave running while your hands are busy.</p>
         <p class="hero-tip">
           <svg viewBox="0 0 24 24" class="tip-ic" aria-hidden="true">
             <path d="M12 3a7 7 0 0 0-7 7v4l-2 3h18l-2-3v-4a7 7 0 0 0-7-7Zm-2.5 16a2.5 2.5 0 0 0 5 0"
@@ -81,11 +81,11 @@
           <span class="source-kicker">Audio source</span>
           <span class="badge" id="audio-badge">Checking audio…</span>
         </div>
-        <div class="source-title">400 Phrasal Verbs <span>Mind-map edition</span></div>
+        <div class="source-title">400 Phrasal Verbs <span>+ Master Vocab A1–C1</span></div>
         <div class="source-grid">
-          <div><b id="src-entries">400</b><span>verbs</span></div>
-          <div><b id="src-clips">1,600</b><span>short clips</span></div>
-          <div class="voice-cell"><b id="voice-name">Matthew plus</b><span>SpeechGen voice</span></div>
+          <div><b id="src-entries">5,332</b><span>words &amp; verbs</span></div>
+          <div><b id="src-clips">42,656</b><span>possible clips</span></div>
+          <div class="voice-cell"><b id="voice-name">Male + Female</b><span id="voice-names-sub">SpeechGen voices</span></div>
         </div>
         <p class="source-note" id="audio-note">Checking which SpeechGen clips are ready on this site…</p>
       </aside>
@@ -134,14 +134,37 @@
           </div>
 
           <div class="field">
-            <div class="field-label">Topic <span>pick one corner of the book, or all of it</span></div>
+            <div class="field-label">Library <span>phrasal verbs, A1–C1 words, or both</span></div>
+            <div class="chips" id="library-chips" role="group" aria-label="Choose a library"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label"><span class="field-title" id="topic-title">Topic</span> <span id="topic-hint">pick one corner of the book, or all of it</span></div>
             <div class="chips topic-chips" id="topic-chips" role="group" aria-label="Choose a topic"></div>
+            <p class="field-note" id="topic-note" hidden></p>
           </div>
         </div>
 
         <div class="config-col">
           <div class="field">
-            <div class="field-label">Which verbs <span>start with the ones you need most</span></div>
+            <div class="field-label">Voice <span id="voice-hint">switch between male and female</span></div>
+            <div class="voice-chips" id="voice-chips" role="group" aria-label="Choose a voice">
+              <button type="button" class="voice-chip is-on" data-voice="male" aria-pressed="true">
+                <span class="v-avatar" aria-hidden="true">♂</span>
+                <span class="v-text"><b>Male</b><small id="v-male-name">Matthew plus</small></span>
+                <span class="v-status" id="v-male-status"></span>
+              </button>
+              <button type="button" class="voice-chip" data-voice="female" aria-pressed="false">
+                <span class="v-avatar" aria-hidden="true">♀</span>
+                <span class="v-text"><b>Female</b><small id="v-female-name">Ava US</small></span>
+                <span class="v-status" id="v-female-status"></span>
+              </button>
+            </div>
+            <p class="field-note" id="voice-note"></p>
+          </div>
+
+          <div class="field" id="freq-field">
+            <div class="field-label"><span class="field-title" id="freq-title">Which verbs</span> <span id="freq-sub">start with the ones you need most</span></div>
             <div class="chips" id="freq-chips" role="group" aria-label="Filter by frequency">
               <button type="button" class="chip is-on" data-freq="all" aria-pressed="true">All verbs</button>
               <button type="button" class="chip" data-freq="very" aria-pressed="false">Very common only</button>
@@ -335,8 +358,8 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="data.js?v=1"></script>
-  <script src="app.js?v=1"></script>
+  <script src="data.js?v=2"></script>
+  <script src="app.js?v=2"></script>
 </body>
 
 </html>

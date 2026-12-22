@@ -1,6 +1,6 @@
 /* English Hub service worker — offline app shell.
    Bump CACHE_VERSION whenever app files change to force a refresh. */
-const CACHE_VERSION = "hub-v53";
+const CACHE_VERSION = "hub-v54";
 const APP_SHELL = [
   "./",
   "index.html",
@@ -25,6 +25,10 @@ const APP_SHELL = [
   "context-bot/style.css?v=8",
   "context-bot/app.js?v=15",
   "context-bot/data.js?v=3",
+  "listen-pdf/index.html",
+  "listen-pdf/style.css?v=1",
+  "listen-pdf/app.js?v=1",
+  "listen-pdf/data.js?v=1",
 ];
 
 self.addEventListener("install", (e) => {
@@ -48,6 +52,9 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   // fonts etc: network only
+  // Audio clips: let the browser's HTTP cache handle range requests. Caching
+  // partial (206) responses in the app cache would fail and slow playback.
+  if (url.pathname.endsWith(".mp3") || req.headers.has("range")) return;
 
   if (req.mode === "navigate") {
     e.respondWith(

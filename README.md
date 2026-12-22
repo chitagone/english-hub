@@ -1,8 +1,25 @@
 # English Hub ✎🎯⚡🧮🎧
 
-Dictation, vocabulary quiz, tense-drill, noun-sorting and listen-in-context games, built from my own
-English books (Master Vocab · 12-English-Tenses Situation Guide).
+Dictation, vocabulary quiz, tense-drill, noun-sorting, listen-in-context, and hands-free audio apps, built from my own
+English books (Master Vocab · 12-English-Tenses Situation Guide · 400 Phrasal Verbs).
 
+- **ListenPDF 🎧** — hands-free listening from **400 Phrasal Verbs**: every verb
+  is a mini audio lesson — the **word**, its **meaning**, **Example 1** and
+  **Example 2** (1,600 short clips). Pick which parts to include, a topic
+  (or all 12), Very common / Common, book order or shuffle, "say each part
+  twice", loop, and speed (0.75×–1.5×). Press Start and it plays as one
+  continuous stream while you work: a floating player follows you, playback
+  keeps running in another tab/app, and Media Session controls work on the
+  lock screen/headset. Closing the tab saves your place; next visit the button
+  says "Resume · wake up". It also remembers your stats (words heard, minutes,
+  active days) and the Hub progress panel includes them. Audio is generated
+  ahead of time with **SpeechGen.io** by `generate_listen_pdf_audio.py`
+  (MP3s live in `website/english-hub/listen-pdf/audio/`, cached by text hash
+  and settings, so reruns only fetch missing clips). `build_listen_pdf_data.py`
+  writes `listen-pdf/data.js` from the book + generated clip durations. Until
+  clips are generated the page still works with the browser voice as a preview;
+  any missing clip falls back automatically. No API token ever ships to the
+  browser.
 - **QuizWiz 🎯** — vocabulary quiz games from Master Vocab (A1–C1 + EXTRA):
   pick your level, filter words by first letters A–Z (multi-select or ALL),
   choose a game and play. Seven games — **word → meaning**, **meaning → word**,

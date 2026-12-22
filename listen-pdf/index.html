@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ListenPDF — hear your phrasal verbs while you work</title>
+  <meta name="description"
+    content="ListenPDF turns 400 Phrasal Verbs into a hands-free listening stream: each word, its meaning, and two real examples, generated with SpeechGen.io. Pick a topic, press play, and keep working.">
+  <meta name="theme-color" content="#EEF1EF">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%230C7265'/%3E%3Cpath d='M9 16v-3M13 16V9M17 16v-4M21 16v-9M25 16v-3' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet">
+  </noscript>
+  <link rel="stylesheet" href="style.css?v=1">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="../index.html" aria-label="ListenPDF — back to English Hub">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="22" height="22">
+          <path d="M6 20v-5M11 20V9M16 20v-7M21 20V6M26 20v-5" fill="none" stroke="currentColor" stroke-width="3"
+            stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="brand-name">Listen<span>PDF</span></span>
+    </a>
+
+    <div class="top-actions">
+      <div class="stats-chip" id="stats-chip" title="Your listening totals on this device">
+        <span><b id="stat-words">0</b> words</span>
+        <i aria-hidden="true"></i>
+        <span><b id="stat-mins">0</b> min</span>
+      </div>
+      <button id="btn-theme" class="icon-btn" type="button" title="Light / dark theme"
+        aria-label="Toggle light or dark theme">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+          <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" />
+        </svg>
+      </button>
+      <a class="icon-btn" href="../index.html" title="English Hub" aria-label="Back to English Hub">
+        <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+          <path d="M4 11.2 12 4l8 7.2V20h-5.6v-5.4H9.6V20H4z" fill="none" stroke="currentColor" stroke-width="1.9"
+            stroke-linejoin="round" />
+        </svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <!-- ───────────────────────────── HERO ───────────────────────────── -->
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Hands-free listening from your book</p>
+        <h1 id="page-title">Press play.<br><span>Keep working.</span></h1>
+        <p class="lede">Hear each phrasal verb, what it means, and two real examples — one smooth stream you can leave
+          running while your hands are busy.</p>
+        <p class="hero-tip">
+          <svg viewBox="0 0 24 24" class="tip-ic" aria-hidden="true">
+            <path d="M12 3a7 7 0 0 0-7 7v4l-2 3h18l-2-3v-4a7 7 0 0 0-7-7Zm-2.5 16a2.5 2.5 0 0 0 5 0"
+              fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+          </svg>
+          Switch tabs or open another app — playback keeps going. Keep this tab open while you listen.
+        </p>
+      </div>
+
+      <aside class="source-card" aria-label="Audio source">
+        <div class="source-top">
+          <span class="source-kicker">Audio source</span>
+          <span class="badge" id="audio-badge">Checking audio…</span>
+        </div>
+        <div class="source-title">400 Phrasal Verbs <span>Mind-map edition</span></div>
+        <div class="source-grid">
+          <div><b id="src-entries">400</b><span>verbs</span></div>
+          <div><b id="src-clips">1,600</b><span>short clips</span></div>
+          <div class="voice-cell"><b id="voice-name">Matthew plus</b><span>SpeechGen voice</span></div>
+        </div>
+        <p class="source-note" id="audio-note">Checking which SpeechGen clips are ready on this site…</p>
+      </aside>
+    </section>
+
+    <!-- ───────────────────────────── SESSION BUILDER ───────────────────────────── -->
+    <section class="console" aria-labelledby="setup-title">
+      <div class="console-head">
+        <div>
+          <p class="kicker">Build your session</p>
+          <h2 id="setup-title">What should fill your ears?</h2>
+        </div>
+        <div class="estimate" aria-live="polite">
+          <span>Estimated run</span>
+          <b id="est-time">—</b>
+          <small id="est-sub">—</small>
+        </div>
+      </div>
+
+      <div class="config-grid">
+        <div class="config-col">
+          <div class="field">
+            <div class="field-label">Play for each word <span>tap to include or leave out</span></div>
+            <div class="chips seg-chips" id="seg-chips" role="group" aria-label="Parts played for each word">
+              <button type="button" class="seg-chip is-on" data-seg="word" aria-pressed="true">
+                <span class="seg-dot" aria-hidden="true"></span>
+                <span class="seg-text"><b>Word</b><small>wake up</small></span>
+                <span class="seg-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="seg-chip is-on" data-seg="meaning" aria-pressed="true">
+                <span class="seg-dot" aria-hidden="true"></span>
+                <span class="seg-text"><b>Meaning</b><small>what it does</small></span>
+                <span class="seg-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="seg-chip is-on" data-seg="ex1" aria-pressed="true">
+                <span class="seg-dot" aria-hidden="true"></span>
+                <span class="seg-text"><b>Example 1</b><small>in real life</small></span>
+                <span class="seg-check" aria-hidden="true">✓</span>
+              </button>
+              <button type="button" class="seg-chip is-on" data-seg="ex2" aria-pressed="true">
+                <span class="seg-dot" aria-hidden="true"></span>
+                <span class="seg-text"><b>Example 2</b><small>one more time</small></span>
+                <span class="seg-check" aria-hidden="true">✓</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">Topic <span>pick one corner of the book, or all of it</span></div>
+            <div class="chips topic-chips" id="topic-chips" role="group" aria-label="Choose a topic"></div>
+          </div>
+        </div>
+
+        <div class="config-col">
+          <div class="field">
+            <div class="field-label">Which verbs <span>start with the ones you need most</span></div>
+            <div class="chips" id="freq-chips" role="group" aria-label="Filter by frequency">
+              <button type="button" class="chip is-on" data-freq="all" aria-pressed="true">All verbs</button>
+              <button type="button" class="chip" data-freq="very" aria-pressed="false">Very common only</button>
+              <button type="button" class="chip" data-freq="common" aria-pressed="false">Common only</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">Rhythm <span>shape how the stream rolls</span></div>
+            <div class="chips" id="order-chips" role="group" aria-label="Order of words">
+              <button type="button" class="chip is-on" data-order="book" aria-pressed="true">Book order</button>
+              <button type="button" class="chip" data-order="shuffle" aria-pressed="false">Shuffle</button>
+            </div>
+            <div class="chips toggle-chips">
+              <button type="button" class="chip toggle" id="tog-repeat" aria-pressed="false">
+                <span class="toggle-dot" aria-hidden="true"></span>Say each part twice
+              </button>
+              <button type="button" class="chip toggle" id="tog-loop" aria-pressed="false">
+                <span class="toggle-dot" aria-hidden="true"></span>Loop the whole session
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">Shortcuts <span>while the page is open</span></div>
+            <div class="shortcut-row" aria-label="Keyboard shortcuts">
+              <span><kbd>Space</kbd> play / pause</span>
+              <span><kbd>←</kbd> <kbd>→</kbd> words</span>
+              <span><kbd>R</kbd> replay word</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="console-foot">
+        <div class="summary-wrap">
+          <span class="wave-mini" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p id="summary">Choose a few parts and a topic.</p>
+        </div>
+        <div class="start-actions">
+          <button type="button" id="btn-beginning" class="link-btn" hidden>Start from the beginning</button>
+          <button type="button" id="btn-start" class="start-btn">
+            <span class="start-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20">
+                <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+              </svg>
+            </span>
+            <span id="start-label">Start listening</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────────────────────── STAGE ───────────────────────────── -->
+    <section class="stage" id="stage" aria-labelledby="stage-title">
+      <div class="stage-top">
+        <div class="stage-heading">
+          <span class="now-label" id="stage-label">Ready when you are</span>
+          <span class="now-count" id="stage-count"></span>
+        </div>
+        <span class="mode-pill" id="mode-pill" hidden></span>
+      </div>
+
+      <!-- idle -->
+      <div class="idle-state" id="idle-state">
+        <div class="idle-art" aria-hidden="true">
+          <div class="idle-ring"></div>
+          <div class="idle-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="idle-headphones">
+            <svg viewBox="0 0 64 64" width="60" height="60">
+              <path d="M12 38V32a20 20 0 0 1 40 0v6" fill="none" stroke="currentColor" stroke-width="4.5"
+                stroke-linecap="round" />
+              <rect x="6" y="34" width="11" height="19" rx="5.5" fill="currentColor" />
+              <rect x="47" y="34" width="11" height="19" rx="5.5" fill="currentColor" />
+            </svg>
+          </div>
+        </div>
+        <h2 id="stage-title">Your listening stream starts here.</h2>
+        <p>Set up the session above, press <b>Start listening</b>, then get on with your work. Each word plays with
+          its meaning and examples — no tapping needed.</p>
+      </div>
+
+      <!-- active -->
+      <div class="active-state" id="active-state" hidden>
+        <div class="word-head">
+          <div class="word-main">
+            <div class="word-cat"><span class="cat-dot" aria-hidden="true"></span><span id="stage-sub">Subcategory</span>
+            </div>
+            <h2 id="stage-verb">wake up</h2>
+          </div>
+          <div class="seg-track" id="seg-track" role="tablist" aria-label="Parts of this word"></div>
+        </div>
+
+        <div class="transcript" id="transcript">
+          <div class="tblock t-meaning" data-kind="meaning">
+            <span class="tlabel">Meaning</span>
+            <p id="stage-meaning"></p>
+          </div>
+          <div class="examples">
+            <div class="tblock t-example" data-kind="ex1">
+              <span class="tlabel">Example 1</span>
+              <p id="stage-ex1"></p>
+            </div>
+            <div class="tblock t-example" data-kind="ex2">
+              <span class="tlabel">Example 2</span>
+              <p id="stage-ex2"></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="upnext">
+          <span class="upnext-label">Up next</span>
+          <div class="upnext-list" id="upnext-list"></div>
+        </div>
+      </div>
+
+      <!-- finished -->
+      <div class="done-state" id="done-state" hidden>
+        <div class="done-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28">
+            <path d="M5 12.5 10 17.5 19.5 7" fill="none" stroke="currentColor" stroke-width="2.6"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <h2>Session complete.</h2>
+        <p id="done-text">Nice listening. Your words are waiting whenever you are.</p>
+        <div class="done-actions">
+          <button type="button" class="start-btn sm" id="btn-again">
+            <span class="start-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18">
+                <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+              </svg>
+            </span>
+            <span>Listen again</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <span>Built from <b>400 Phrasal Verbs</b> · audio by <a href="https://speechgen.io/" target="_blank"
+          rel="noopener">SpeechGen.io</a></span>
+      <span>Progress is saved on this device</span>
+    </footer>
+  </main>
+
+  <!-- ───────────────────────────── PERSISTENT PLAYER ───────────────────────────── -->
+  <div class="player-bar" id="player-bar" hidden>
+    <div class="bar-progress" aria-hidden="true"><i id="bar-fill"></i></div>
+    <div class="bar-inner">
+      <div class="bar-now">
+        <span class="bar-kind" id="bar-kind">WORD</span>
+        <div class="bar-text-wrap">
+          <b id="bar-text">wake up</b>
+          <small id="bar-sub">1.1 Sleep &amp; morning routine</small>
+        </div>
+      </div>
+
+      <div class="bar-controls" role="group" aria-label="Playback controls">
+        <button type="button" class="ctl" id="btn-prev" title="Previous word (←)" aria-label="Previous word">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+            <path d="M7 5v14M19 6.5 10 12l9 5.5z" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button type="button" class="ctl-main" id="btn-play" title="Play / pause (Space)" aria-label="Pause">
+          <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="6.5" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+            <rect x="13.3" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+          </svg>
+          <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true" hidden>
+            <path d="M8 5.2v13.6L19 12z" fill="currentColor" />
+          </svg>
+        </button>
+        <button type="button" class="ctl" id="btn-next" title="Next word (→)" aria-label="Next word">
+          <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+            <path d="M17 5v14M5 6.5 14 12l-9 5.5z" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="bar-extra">
+        <span class="bar-time" id="bar-time">0:00 / 0:00</span>
+        <button type="button" class="bar-pill" id="btn-replay" title="Replay this word (R)">Replay</button>
+        <button type="button" class="bar-pill speed" id="btn-speed" title="Playback speed">1×</button>
+      </div>
+    </div>
+    <div class="clip-progress" aria-hidden="true"><i id="clip-fill"></i></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+
+</html>

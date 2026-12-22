@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>English Hub ✎ — dictation, vocabulary, grammar &amp; listening</title>
   <meta name="description"
-    content="One home for your English practice: WriteRight dictation, QuizWiz vocabulary quizzes, Pattern Reflex tense drills, Count &amp; Measure noun games and ContextBot listen-in-context, built from your own books.">
+    content="One home for your English practice: WriteRight dictation, QuizWiz vocabulary quizzes, Pattern Reflex tense drills, Count &amp; Measure noun games, ContextBot listen-in-context and ListenPDF hands-free phrasal-verb audio, built from your own books.">
   <meta name="theme-color" content="#F0EEE8">
   <link rel="icon"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='8' fill='%236E50C9'/%3E%3Ctext x='16' y='22' font-size='15' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E%E2%9C%8E%3C/text%3E%3C/svg%3E">
@@ -258,8 +258,22 @@
       grid-column: 1 / -1;
     }
 
+    /* ListenPDF: the sixth app also spans the full width, in its own studio teal */
+    .app-card.lp {
+      --ac: #0C7265;
+      --acs: #DCEFE9;
+      grid-column: 1 / -1;
+    }
+
+    .dark .app-card.lp {
+      --ac: #4FC9B5;
+      --acs: #12352F;
+    }
+
     @media (min-width: 700px) {
-      .app-card.cb {
+
+      .app-card.cb,
+      .app-card.lp {
         display: grid;
         grid-template-columns: 1.05fr 1fr;
         grid-template-rows: auto auto auto 1fr auto;
@@ -267,14 +281,16 @@
         align-items: start;
       }
 
-      .app-card.cb .app-feats {
+      .app-card.cb .app-feats,
+      .app-card.lp .app-feats {
         grid-column: 2;
         grid-row: 1 / 6;
         margin: 4px 0 0;
         align-self: center;
       }
 
-      .app-card.cb .app-go {
+      .app-card.cb .app-go,
+      .app-card.lp .app-go {
         grid-column: 1;
       }
     }
@@ -505,11 +521,11 @@
     </header>
 
     <div class="hero">
-      <p class="kicker">one home · five apps</p>
+      <p class="kicker">one home · six apps</p>
       <h1><span class="write">Write</span> it.<br><span class="speak">Play</span> it. Own it.</h1>
-      <p>Five practice apps — four built from <b>your own books</b> (Master Vocab and the 12-Tenses Guide), a countable
-        &amp; uncountable nouns game, and a listening bot that plays your words inside real YouTube clips. Pick how you
-        want to train today.</p>
+      <p>Six practice apps — four built from <b>your own books</b> (Master Vocab and the 12-Tenses Guide), a countable
+        &amp; uncountable nouns game, a listening bot that plays your words inside real YouTube clips, and ListenPDF
+        that reads your phrasal verbs, meanings and examples aloud while you work. Pick how you want to train today.</p>
     </div>
 
     <div class="apps">
@@ -601,6 +617,22 @@
         </ul>
         <span class="app-go">Start listening →</span>
       </a>
+
+      <a class="app-card lp" href="listen-pdf/index.html">
+        <div class="app-ico">🎧</div>
+        <div class="app-name">ListenPDF</div>
+        <div class="app-tag">Hands-free listening — play your phrasal verbs while you work</div>
+        <div class="app-stats">
+          <span class="st">🎧 <b id="lp-words">0</b><small>words heard</small></span>
+          <span class="st">⏱️ <b id="lp-mins">0</b><small>minutes</small></span>
+        </div>
+        <ul class="app-feats">
+          <li>400 phrasal verbs: hear the word, its meaning and two real examples in one stream</li>
+          <li>Pick a topic and the parts to play, then let it run in the background while you work</li>
+          <li>SpeechGen.io studio audio · speed · shuffle · repeat · loop · resume where you stopped</li>
+        </ul>
+        <span class="app-go">Start listening &rarr;</span>
+      </a>
     </div>
 
     <div class="progress-panel" id="progress-panel" hidden>
@@ -671,6 +703,12 @@
       } catch { /* storage unavailable */ }
 
       try {
+        const lp = jparse(localStorage.getItem('listenPdf-v1'), {});
+        $('#lp-words').textContent = Number(lp.words || 0).toLocaleString();
+        $('#lp-mins').textContent = Math.round((Number(lp.secs) || 0) / 60).toLocaleString();
+      } catch { /* storage unavailable */ }
+
+      try {
         const qz = jparse(localStorage.getItem('quizwiz-v1'), {});
         const tot = Number(qz.total || 0);
         $('#qw-acc').textContent = tot ? Math.round((qz.right / tot) * 100) + '%' : '—';
@@ -709,16 +747,19 @@
       const cb = jparse(localStorage.getItem('contextBot-v1'), {});            // ContextBot: words heard, seconds, days
       const cbWords = Number(cb.words) || 0;
       const cbDays = Array.isArray(cb.days) ? cb.days : [];
+      const lp = jparse(localStorage.getItem('listenPdf-v1'), {});              // ListenPDF: words heard, seconds, days
+      const lpWords = Number(lp.words) || 0;
+      const lpDays = Array.isArray(lp.days) ? lp.days : [];
 
       const graded = (Number(stats.total) || 0) + (Number(qz.total) || 0) + (Number(cm.total) || 0);   // dictation + quizzes: right / wrong
-      const total = graded + cbWords;                                                               // + the words listened to in ContextBot
+      const total = graded + cbWords + lpWords;                                                     // + words listened to in ContextBot and ListenPDF
       if (!total) return;                       // nothing practised yet — hide panel
 
       const right = (Number(stats.right) || 0) + (Number(qz.right) || 0) + (Number(cm.right) || 0);   // every game that counts right / total
       const acc = graded ? Math.round((right / graded) * 100) + '%' : '—';                           // listening has no right or wrong
       const review = Object.keys(srs).length;
 
-      const daySet = new Set([...(Array.isArray(wrDays) ? wrDays : []), ...qzDays, ...cmDays, ...cbDays]);
+      const daySet = new Set([...(Array.isArray(wrDays) ? wrDays : []), ...qzDays, ...cmDays, ...cbDays, ...lpDays]);
       const iso = (d) => d.toISOString().slice(0, 10);
       let streak = 0;
       const cur = new Date();
@@ -754,7 +795,7 @@
   </script>
   <script>
     if ("serviceWorker" in navigator) {
-      addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=hub-v53").catch(() => { }));
+      addEventListener("load", () => navigator.serviceWorker.register("sw.js?v=hub-v54").catch(() => { }));
     }
   </script>
 </body>

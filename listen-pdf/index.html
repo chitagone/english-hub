@@ -20,7 +20,7 @@
       href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Space+Mono:wght@400;700&display=swap"
       rel="stylesheet">
   </noscript>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 
 <body>
@@ -275,9 +275,36 @@
           </div>
         </div>
 
-        <div class="upnext">
-          <span class="upnext-label">Up next</span>
-          <div class="upnext-list" id="upnext-list"></div>
+        <div class="playlist" id="playlist" aria-label="Session playlist">
+          <div class="pl-head">
+            <div class="pl-heading">
+              <span class="pl-kicker">Session playlist</span>
+              <span class="pl-progress" id="pl-progress" aria-live="polite">Word 1 of 1</span>
+            </div>
+            <div class="pl-nav" role="group" aria-label="Move through the playlist">
+              <button type="button" class="pl-btn" id="pl-prev" title="Previous word" aria-label="Previous word">
+                <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+                  <path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Back</span>
+              </button>
+              <span class="pl-count" id="pl-count">1 / 1</span>
+              <button type="button" class="pl-btn" id="pl-next" title="Next word" aria-label="Next word">
+                <span>Next</span>
+                <svg viewBox="0 0 24 24" class="ic" aria-hidden="true">
+                  <path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.4"
+                    stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="pl-bar" aria-hidden="true"><i id="pl-fill"></i></div>
+          <div class="pl-scroll" id="pl-list" role="listbox" aria-label="Words in this session"></div>
+          <div class="pl-foot">
+            <span class="pl-shown" id="pl-shown">10 visible at a time — scroll for more</span>
+            <span class="pl-hint">Tap a word to jump there</span>
+          </div>
         </div>
       </div>
 
@@ -359,7 +386,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="data.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=3"></script>
 </body>
 
 </html>

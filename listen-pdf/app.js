@@ -17,6 +17,7 @@
   const KIND_LABEL = { word: 'Word', meaning: 'Meaning', ex1: 'Example 1', ex2: 'Example 2' };
   const SPEEDS = [0.75, 1, 1.25, 1.5];
   const VOICE_IDS = ['male', 'female'];
+  const PLAYLIST_ROWS = 10;        // rows visible at once in the session playlist (it scrolls for the rest)
   const DEFAULT_SETTINGS = {
     segs: ['word', 'meaning', 'ex1', 'ex2'],
     library: 'all',
@@ -55,7 +56,8 @@
     clockMinsTimer: null,
     toastTimer: null,
     currentDuration: 0,
-    fallbackToken: 0
+    fallbackToken: 0,
+    plRows: []
   };
 
   const audio = new Audio();
@@ -687,28 +689,116 @@
     });
   }
 
-  function renderUpNext() {
-    const box = $('#upnext-list');
+  /* ——— the session playlist: every word of the queue, 10 rows visible,
+     scrollable, with the current word highlighted, progress and Back / Next ——— */
+
+  function entryCategory(entry) {
+    return (D.categories || [])[entry.ci] || categoryById(entry.cat) || null;
+  }
+
+  function playlistTag(entry, cat) {
+    if (entry.group === 'vocab') return (cat && cat.short) || entry.level || 'word';
+    return (cat && (cat.short || cat.name)) || entry.sub || 'phrasal verb';
+  }
+
+  function buildPlaylist() {
+    const list = $('#pl-list');
     const q = S.queue;
-    const items = [];
-    const total = q.length;
-    if (total <= 1) {
-      box.innerHTML = '<span class="upnext-empty">Nothing else in this session.</span>';
+    S.plRows = [];
+    if (!list) return;
+    if (!q.length) {
+      list.innerHTML = '';
       return;
     }
-    for (let step = 1; step <= 4; step++) {
-      let i = S.qIndex + step;
-      if (i >= total) {
-        if (!S.loop) break;
-        i = i % total;
-        if (i === S.qIndex) break;
-      }
-      const e = q[i];
-      if (!e) break;
-      items.push('<button type="button" class="upnext-item" data-jump="' + i + '" title="Jump to ' + esc(e.verb) + '">' +
-        '<b>' + esc(e.verb) + '</b><small>' + esc(e.sub) + '</small></button>');
+    const pl = $('#playlist');
+    if (pl) pl.style.setProperty('--pl-visible', String(PLAYLIST_ROWS));
+    list.innerHTML = q.map((e, i) => {
+      const cat = entryCategory(e);
+      const color = (cat && cat.color) || '#0C7265';
+      const tag = playlistTag(e, cat);
+      const num = i + 1;
+      return '<button type="button" class="pl-row" data-jump="' + i + '" role="option" aria-selected="false" tabindex="-1"' +
+        ' title="' + esc(num + '. ' + e.verb + ' — ' + (e.meaning || '')) + '">' +
+        '<span class="pl-idx" aria-hidden="true">' + (num < 10 ? '0' + num : num) + '</span>' +
+        '<b class="pl-word">' + esc(e.verb) + '</b>' +
+        '<span class="pl-gloss">' + esc(e.meaning || '') + '</span>' +
+        '<span class="pl-tag" style="--tc:' + esc(color) + '">' + esc(tag) + '</span>' +
+        '</button>';
+    }).join('');
+    S.plRows = Array.from(list.children);
+    list.scrollTop = 0;
+    const shown = $('#pl-shown');
+    if (shown) {
+      const total = q.length.toLocaleString('en-US');
+      shown.textContent = q.length > PLAYLIST_ROWS
+        ? 'Showing ' + PLAYLIST_ROWS + ' of ' + total + ' words — scroll for the rest'
+        : total + (q.length === 1 ? ' word' : ' words') + ' in this session';
     }
-    box.innerHTML = items.length ? items.join('') : '<span class="upnext-empty">Last word in this session.</span>';
+  }
+
+  function scrollPlaylistToCurrent() {
+    const list = $('#pl-list');
+    const row = S.plRows && S.plRows[S.qIndex];
+    if (!list || !row || list.hidden) return;
+    const top = row.offsetTop;
+    const h = row.offsetHeight || 1;
+    const viewTop = list.scrollTop;
+    const viewH = list.clientHeight || 1;
+    if (top < viewTop || top + h > viewTop + viewH) {
+      const target = Math.max(0, Math.round(top - (viewH - h) / 2));
+      const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // a far jump (or the first position of a resumed session) lands at once;
+      // stepping to the next words glides
+      if (calm || Math.abs(target - viewTop) > Math.max(600, viewH * 2) || typeof list.scrollTo !== 'function') {
+        list.scrollTop = target;
+      } else {
+        list.scrollTo({ top: target, behavior: 'smooth' });
+      }
+    }
+  }
+
+  function syncPlaylist() {
+    const rows = S.plRows || [];
+    const q = S.queue;
+    const total = q.length;
+    if (!rows.length || rows.length !== total) return;
+    const i = Math.max(0, Math.min(S.qIndex, total - 1));
+    const entry = q[i];
+    const stepsN = entry ? Math.max(1, stepsFor(entry).length) : 1;
+    const pct = total ? ((i + (S.stepIndex / stepsN)) / total) * 100 : 0;
+    const shownNum = i + 1;
+    const label = 'Word ' + shownNum.toLocaleString('en-US') + ' of ' + total.toLocaleString('en-US');
+    const prog = $('#pl-progress');
+    if (prog) prog.textContent = label;
+    const cnt = $('#pl-count');
+    if (cnt) cnt.textContent = shownNum.toLocaleString('en-US') + ' / ' + total.toLocaleString('en-US');
+    const fill = $('#pl-fill');
+    if (fill) fill.style.width = Math.max(0, Math.min(100, pct)).toFixed(2) + '%';
+    const prev = $('#pl-prev'), next = $('#pl-next');
+    if (prev) prev.disabled = S.finished || i <= 0;
+    if (next) next.disabled = S.finished || (i >= total - 1 && !S.loop);
+    for (let j = 0; j < rows.length; j++) {
+      const row = rows[j];
+      const isCur = j === i;
+      const isDone = j < i;
+      row.classList.toggle('is-current', isCur);
+      row.classList.toggle('is-done', isDone);
+      row.setAttribute('aria-selected', isCur ? 'true' : 'false');
+      if (isCur) row.setAttribute('aria-current', 'true');
+      else row.removeAttribute('aria-current');
+      row.tabIndex = isCur ? 0 : -1;
+      const idx = row.firstElementChild;
+      if (idx) idx.textContent = isCur ? '▶' : (isDone ? '✓' : (j + 1 < 10 ? '0' + (j + 1) : String(j + 1)));
+    }
+    scrollPlaylistToCurrent();
+  }
+
+  function playlistPrev() {
+    if (!S.started || S.finished) return;
+    if (S.qIndex > 0) {
+      S.playing = true;
+      jumpTo(S.qIndex - 1, 0);
+    }
   }
 
   function updateMediaSession(entry, kind) {
@@ -742,7 +832,7 @@
     renderSegTrack(entry, steps, kind);
     syncOffSegments(entry);
     $$('#transcript .tblock').forEach((b) => b.classList.toggle('is-active', b.dataset.kind === kind));
-    renderUpNext();
+    syncPlaylist();
     updateModePill();
 
     const curText = textOf(entry, kind);
@@ -979,6 +1069,7 @@
     const entry = currentEntry();
     if (!entry) { S.started = false; S.playing = false; return; }
     S.stepIndex = Math.max(0, Math.min(stepIndex || 0, stepsFor(entry).length - 1));
+    buildPlaylist();
     showPlayer();
     startClock();
     playCurrent();
@@ -1273,7 +1364,7 @@
     $('#btn-replay').addEventListener('click', replayWord);
     $('#btn-speed').addEventListener('click', cycleSpeed);
 
-    // stage: segment pills + transcript blocks + up next
+    // stage: segment pills + transcript blocks + session playlist
     $('#seg-track').addEventListener('click', (ev) => {
       const b = ev.target.closest('.seg-pill');
       if (!b || b.disabled || !S.started || S.finished) return;
@@ -1306,11 +1397,22 @@
       tb.click();
     });
 
-    $('#upnext-list').addEventListener('click', (ev) => {
-      const b = ev.target.closest('.upnext-item');
+    // session playlist: tap a word to jump, or step with Back / Next
+    $('#pl-prev').addEventListener('click', playlistPrev);
+    $('#pl-next').addEventListener('click', nextWord);
+    $('#pl-list').addEventListener('click', (ev) => {
+      const b = ev.target.closest('.pl-row');
       if (!b || !S.started || S.finished) return;
+      const idx = Number(b.dataset.jump);
+      if (!Number.isFinite(idx) || idx < 0 || idx >= S.queue.length) return;
       S.playing = true;
-      jumpTo(Number(b.dataset.jump), 0);
+      jumpTo(idx, 0);
+    });
+    $('#pl-list').addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+      ev.preventDefault();
+      if (ev.key === 'ArrowDown') nextWord();
+      else playlistPrev();
     });
 
     // keyboard shortcuts
@@ -1391,6 +1493,7 @@
     togglePlay: togglePlay,
     nextWord: nextWord,
     prevWord: prevWord,
+    playlistPrev: playlistPrev,
     replayWord: replayWord,
     finishSession: finishSession,
     cycleSpeed: cycleSpeed,

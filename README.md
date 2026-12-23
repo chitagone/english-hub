@@ -14,7 +14,12 @@ English books (Master Vocab · 12-English-Tenses Situation Guide · 400 Phrasal 
   switching voice replays the current part in the other voice. Press Start and
   it plays as one continuous stream while you work: a floating player follows
   you, playback keeps running in another tab/app, and Media Session controls
-  work on the lock screen/headset. Closing the tab saves your place; next visit
+  work on the lock screen/headset. The stage also shows the whole session as a
+  **scrollable playlist** — 10 words visible at a time (like the ContextBot
+  picker: word, meaning, topic/level tag), the current word highlighted and
+  heard words ticked, with **Back / Next** buttons, a **Word 12 of 50** progress
+  bar, and tap-to-jump on any row (or ↑/↓ on the focused list). Closing the tab
+  saves your place; next visit
   the button says "Resume · wake up". It remembers stats (words heard, minutes,
   active days) and the Hub progress panel includes them. Audio is generated
   ahead of time with **SpeechGen.io** by `generate_listen_pdf_audio.py`:

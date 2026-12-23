@@ -1,6 +1,6 @@
 /* English Hub service worker — offline app shell.
    Bump CACHE_VERSION whenever app files change to force a refresh. */
-const CACHE_VERSION = "hub-v55";
+const CACHE_VERSION = "hub-v56";
 const APP_SHELL = [
   "./",
   "index.html",
@@ -26,8 +26,8 @@ const APP_SHELL = [
   "context-bot/app.js?v=15",
   "context-bot/data.js?v=3",
   "listen-pdf/index.html",
-  "listen-pdf/style.css?v=2",
-  "listen-pdf/app.js?v=2",
+  "listen-pdf/style.css?v=3",
+  "listen-pdf/app.js?v=3",
   "listen-pdf/data.js?v=2",
 ];
 

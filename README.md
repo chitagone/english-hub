@@ -31,6 +31,18 @@ English books (Master Vocab · 12-English-Tenses Situation Guide · 400 Phrasal 
   clips are generated the page still works with matching male/female browser
   voices as previews; any missing clip falls back automatically. No API token
   ever ships to the browser.
+  **Free alternative — Edge TTS:** `generate_listen_pdf_audio_edge.py` uses the
+  free Microsoft Edge read-aloud neural voices (`pip install edge-tts mutagen`;
+  no account or API key) — defaults `en-US-AndrewNeural` (male) and
+  `en-US-AvaNeural` (female). It writes the same folders, manifest and cache
+  flow, with `--voices male|female|both`, `--library all|pv|vocab`,
+  `--levels`, `--kinds`, `--limit`, `--workers`, `--dry-run`.
+  **Screen-off playback:** the stream advances word by word by itself
+  (turn on **Loop** to keep going all night). When the page is hidden
+  (phone locked / another app), the next clip starts straight from the
+  clip's `ended` event instead of a background-throttled timer, and position
+  state goes to the Media Session. This needs real MP3 clips on disk — the
+  browser preview voice (`speechSynthesis`) always stops when the screen locks.
 - **QuizWiz 🎯** — vocabulary quiz games from Master Vocab (A1–C1 + EXTRA):
   pick your level, filter words by first letters A–Z (multi-select or ALL),
   choose a game and play. Seven games — **word → meaning**, **meaning → word**,

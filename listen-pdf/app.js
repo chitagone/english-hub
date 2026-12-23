@@ -844,6 +844,13 @@
     $('#clip-fill').style.width = '0%';
     $('#bar-time').textContent = '0:00 / ' + fmtClock(clipSeconds(entry, kind));
     S.currentDuration = clipSeconds(entry, kind);
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: Math.max(0, S.currentDuration), playbackRate: S.speed, position: 0
+        });
+      } catch (_) { }
+    }
 
     // remember where we are so closing the tab does not lose the place
     saved.cursor = { eid: entry.id, step: S.stepIndex, key: queueKey() };
@@ -1028,17 +1035,19 @@
     finishSession();
   }
 
+  function playNextOrRemember() {
+    S.gapTimer = null;
+    if (S.started && S.playing) playCurrent();
+    else S.pendingGap = true;
+  }
+
   function gapThenPlay() {
     clearGap();
     S.pendingGap = false;
-    S.gapTimer = setTimeout(() => {
-      S.gapTimer = null;
-      if (S.started && S.playing) {
-        playCurrent();
-      } else {
-        S.pendingGap = true;
-      }
-    }, 230);
+    // Screen off / another app: background timers are throttled (or frozen), so
+    // start the next clip right inside the ended event and keep the stream alive.
+    if (document.hidden) { playNextOrRemember(); return; }
+    S.gapTimer = setTimeout(playNextOrRemember, 230);
   }
 
   function clearGap() {
@@ -1436,9 +1445,18 @@
       }
     });
 
-    // save stats if the page is closing
+    // save stats if the page is closing; when the screen locks or the app goes
+    // away mid-gap, skip the pause timer and start the next clip immediately
     window.addEventListener('pagehide', () => { if (S.clockStart) flushClock(); saveStore(); });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && S.clockStart) flushClock(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      if (S.clockStart) flushClock();
+      if (S.gapTimer) {
+        clearGap();
+        if (S.started && S.playing) playCurrent();
+        else S.pendingGap = true;
+      }
+    });
     window.addEventListener('beforeunload', () => { if (S.clockStart) flushClock(); saveStore(); });
   }
 

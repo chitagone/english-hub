@@ -22,7 +22,7 @@ const APP_SHELL = [
   "count-measure/app.js?v=2",
   "count-measure/data.js?v=2",
   "context-bot/index.html",
-  "context-bot/style.css?v=8",
+  "context-bot/style.css?v=9",
   "context-bot/app.js?v=15",
   "context-bot/data.js?v=3",
   "listen-pdf/index.html",

@@ -92,7 +92,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 .screen {
   max-width: 880px;
   margin: 0 auto;
-  padding: clamp(14px, 3vw, 28px) clamp(14px, 3.5vw, 26px) calc(30px + env(safe-area-inset-bottom));
+  /* a phone with a notch or a home indicator, with the app installed: the page runs under the status
+     bar, the notch and the home indicator, so the screen keeps clear of them — or the header's buttons
+     (End session, Pause) are under the status bar and cannot be tapped. Desktop: every inset is 0 */
+  padding: clamp(14px, 3vw, 28px) clamp(14px, 3.5vw, 26px) 30px;   /* browsers without env() */
+  padding: calc(clamp(14px, 3vw, 28px) + env(safe-area-inset-top)) calc(clamp(14px, 3.5vw, 26px) + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(clamp(14px, 3.5vw, 26px) + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   min-height: 100vh;
